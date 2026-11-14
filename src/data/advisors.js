@@ -46,7 +46,7 @@ export const advisors = [
         department: 'SWE',
         researchAreas: ['Software architecture', 'Software testing'],
         coordinatorOverride: null,
-        capacity: 8,
+        capacity: 5,
         title: 'Associate Professor',
         degree: 'PhD in Software Engineering',
         bio: 'Studies how large software systems are designed, tested and maintained over time.',

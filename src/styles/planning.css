@@ -41,7 +41,7 @@
 
 
 /* =========================================================
-   LEGEND
+   REQUIREMENT LEGEND
    ========================================================= */
 
 .plan-checklist__legend {
@@ -79,7 +79,7 @@
 
 
 /* =========================================================
-   RULE CARD GRID
+   REQUIREMENT CARD GRID
    ========================================================= */
 
 .plan-checklist__grid {
@@ -90,7 +90,7 @@
 
 
 /* =========================================================
-   RULE CARDS
+   REQUIREMENT CARDS
    ========================================================= */
 
 .plan-rule-card {
@@ -126,7 +126,7 @@
 
 
 /* =========================================================
-   CARD STATE LABEL
+   REQUIREMENT STATE LABEL
    ========================================================= */
 
 .plan-rule-card__state {
@@ -154,7 +154,7 @@
 
 
 /* =========================================================
-   CARD CONTENT
+   REQUIREMENT CARD CONTENT
    ========================================================= */
 
 .plan-rule-card__progress {
@@ -195,6 +195,484 @@
 
 
 /* =========================================================
+   DEGREE TIMELINE
+   ========================================================= */
+
+.plan-board {
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 1.5rem;
+}
+
+.plan-board__heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.plan-board__heading h2 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.plan-board__heading p {
+    margin: 0.2rem 0 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}
+
+.plan-board__scroll-hint {
+    flex-shrink: 0;
+    color: var(--color-muted);
+    font-size: 0.7rem;
+}
+
+
+/* =========================================================
+   HORIZONTAL TERM LIST
+   ========================================================= */
+
+.plan-board__scroll {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.45rem;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+}
+
+.plan-board__scroll::-webkit-scrollbar {
+    height: 6px;
+}
+
+.plan-board__scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.plan-board__scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--color-border);
+}
+
+.plan-board__terms {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.7rem;
+
+    width: max-content;
+    min-width: 100%;
+}
+
+
+/* =========================================================
+   TERM COLUMN
+   ========================================================= */
+
+.plan-term {
+    display: flex;
+    flex: 0 0 235px;
+    flex-direction: column;
+    gap: 0.55rem;
+
+    min-width: 0;
+    min-height: 280px;
+    padding: 0.65rem;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+
+    background: var(--color-surface);
+}
+
+.plan-term--historical {
+    background: #f8f7f3;
+}
+
+
+/* =========================================================
+   TERM HEADER
+   ========================================================= */
+
+.plan-term__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.05rem;
+
+    border-bottom: 1px solid var(--color-border);
+}
+
+.plan-term__info h3 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.plan-term__info p {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.64rem;
+}
+
+.plan-term__count {
+    margin-top: 0.2rem;
+    color: var(--color-muted);
+    font-size: 0.62rem;
+}
+
+
+/* =========================================================
+   COURSES INSIDE A TERM
+   ========================================================= */
+
+.plan-term__courses {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+
+/* =========================================================
+   PLANNED COURSE CARD
+   ========================================================= */
+
+.planned-course-card {
+    min-width: 0;
+    padding: 0.5rem 0.55rem;
+
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+
+    background: var(--color-surface);
+}
+
+.planned-course-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.planned-course-card__top strong {
+    color: var(--color-text);
+    font-size: 0.73rem;
+    font-weight: 600;
+}
+
+.planned-course-card__area {
+    flex-shrink: 0;
+
+    padding: 0.1rem 0.32rem;
+
+    border-radius: 999px;
+    background: #edf6f1;
+
+    color: var(--color-primary);
+    font-size: 0.56rem;
+    font-weight: 600;
+}
+
+.planned-course-card__title {
+    margin: 0.15rem 0 0.3rem;
+
+    color: var(--color-muted);
+    font-size: 0.62rem;
+    line-height: 1.35;
+}
+
+.planned-course-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+
+    color: var(--color-muted);
+    font-size: 0.58rem;
+}
+
+.planned-course-card__history {
+    font-weight: 500;
+}
+
+
+/* =========================================================
+   ADD COURSE SLOT
+   ========================================================= */
+
+.plan-term__add {
+    min-height: 44px;
+    padding: 0.4rem;
+
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+
+    background: transparent;
+    color: var(--color-primary);
+
+    cursor: pointer;
+
+    font: inherit;
+    font-size: 0.66rem;
+    font-weight: 500;
+}
+
+.plan-term__add:hover {
+    border-color: var(--color-primary);
+    background: #edf6f1;
+}
+
+.plan-term__add span {
+    margin-right: 0.2rem;
+    font-size: 0.85rem;
+}
+
+.plan-term__empty {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.68rem;
+}
+
+
+/* =========================================================
+   HISTORICAL COURSEWORK NOTE
+   ========================================================= */
+
+.plan-board__history-note {
+    margin: 0;
+
+    color: var(--color-muted);
+    font-size: 0.65rem;
+    line-height: 1.45;
+}
+/* =========================================================
+   COURSE CARD ACTIONS
+   ========================================================= */
+
+.planned-course-card__actions {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+
+    padding-top: 0.35rem;
+    margin-top: 0.35rem;
+
+    border-top: 1px solid var(--color-border);
+}
+
+.planned-course-card__actions-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    padding: 0.25rem 0.45rem;
+
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+
+    background: var(--color-surface);
+    color: var(--color-muted);
+
+    cursor: pointer;
+
+    font: inherit;
+    font-size: 0.58rem;
+    font-weight: 500;
+}
+
+.planned-course-card__actions-button:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+
+/* Dropdown */
+
+.planned-course-card__menu {
+    position: absolute;
+    z-index: 20;
+
+    top: calc(100% + 0.3rem);
+    right: 0;
+
+    width: 150px;
+    padding: 0.35rem;
+
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+
+    background: var(--color-surface);
+
+    box-shadow: 0 8px 20px rgb(20 40 47 / 10%);
+}
+
+.planned-course-card__menu-label {
+    margin: 0;
+    padding: 0.3rem 0.45rem;
+
+    color: var(--color-muted);
+
+    font-size: 0.55rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.planned-course-card__menu button {
+    display: block;
+    width: 100%;
+
+    padding: 0.4rem 0.45rem;
+
+    border: 0;
+    border-radius: 5px;
+
+    background: transparent;
+    color: var(--color-text);
+
+    cursor: pointer;
+    text-align: left;
+
+    font: inherit;
+    font-size: 0.62rem;
+}
+
+.planned-course-card__menu button:hover {
+    background: var(--color-bg);
+}
+
+.planned-course-card__menu-divider {
+    height: 1px;
+    margin: 0.25rem 0;
+
+    background: var(--color-border);
+}
+
+.planned-course-card__menu .planned-course-card__remove {
+    color: var(--color-danger);
+}
+
+/* =========================================================
+   COURSE PICKER
+   ========================================================= */
+
+.course-picker {
+    display: grid;
+    gap: 1rem;
+}
+
+.course-picker__intro {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}
+
+.course-picker__filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 0.75rem;
+}
+
+.course-picker__list {
+    display: grid;
+    gap: 0.5rem;
+
+    max-height: 430px;
+    overflow-y: auto;
+}
+
+.course-picker__course {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    padding: 0.7rem;
+
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+
+    background: var(--color-surface);
+}
+
+.course-picker__course-info {
+    min-width: 0;
+}
+
+.course-picker__course-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.course-picker__course-heading strong {
+    color: var(--color-text);
+    font-size: 0.78rem;
+}
+
+.course-picker__course-heading span {
+    padding: 0.1rem 0.35rem;
+
+    border-radius: 999px;
+    background: #edf6f1;
+
+    color: var(--color-primary);
+    font-size: 0.56rem;
+    font-weight: 600;
+}
+
+.course-picker__course-info > p {
+    margin: 0.15rem 0;
+    color: var(--color-muted);
+    font-size: 0.68rem;
+}
+
+.course-picker__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    color: var(--color-muted);
+    font-size: 0.6rem;
+}
+
+.course-picker__course-info .course-picker__warning {
+    margin-top: 0.35rem;
+    color: var(--color-warning);
+    font-size: 0.61rem;
+}
+
+.course-picker__course-info .course-picker__prerequisite {
+    margin-top: 0.25rem;
+    font-size: 0.6rem;
+}
+
+.course-picker__empty {
+    margin: 1rem 0;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .course-picker__filters {
+        grid-template-columns: 1fr;
+    }
+
+    .course-picker__course {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+/* =========================================================
    RESPONSIVE
    ========================================================= */
 
@@ -210,5 +688,18 @@
 
     .plan-checklist__grid {
         grid-template-columns: 1fr;
+    }
+
+    .plan-board__heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .plan-board__scroll-hint {
+        display: none;
+    }
+
+    .plan-term {
+        flex-basis: 215px;
     }
 }
