@@ -9,10 +9,10 @@ import { MailIcon, PeopleIcon, PersonIcon, PinIcon } from '../../components/coor
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { AVAILABILITY } from '../../data/statusValues';
-import { AVAILABILITY_LABEL, capacityOf, computeAvailability, countAssigned } from '../../utils/computeAvailability';
+import { AVAILABILITY_LABEL, computeAvailability, countAssigned } from '../../utils/computeAvailability';
 import { matchesSearch } from '../../utils/matchesSearch';
 
-// Colour of the slots pill for each availability (same classes as the coordinator's CCM Faculty page).
+// Colour of the availability pill for each availability (same classes as the coordinator's CCM Faculty page).
 const TONE = {
     [AVAILABILITY.AVAILABLE]: 'success',
     [AVAILABILITY.LIMITED]: 'warning',
@@ -121,14 +121,13 @@ export default function AdvisorDirectoryPage() {
                             <p className="faculty-card__line">
                                 <MailIcon /> <a href={`mailto:${a.email}`}>{a.email}</a>
                             </p>
+                            {/* Students see only the colour and its written label, never the slot numbers */}
                             <p className="faculty-card__line">
-                                <PeopleIcon /> <strong>Advisee slots:</strong>
+                                <PeopleIcon /> <strong>Availability:</strong>
                                 <span className={`slot-pill slot-pill--${TONE[a.availability]}`}>
-                                    {a.count}/{capacityOf(a)}
+                                    {AVAILABILITY_LABEL[a.availability]}
                                 </span>
                             </p>
-                            {/* Written label, so colour is never the only signal */}
-                            <p className="faculty-card__status">{AVAILABILITY_LABEL[a.availability]}</p>
                             <Link className="btn btn--small" to={`/student/advisors/${a.id}`} aria-label={`Read more about ${a.name}`}>
                                 Read More
                             </Link>
