@@ -35,7 +35,7 @@ const COORDINATOR_NAV = [
     { to: '/coordinator/announcements', label: 'nav.announcements' },
     { to: '/notifications', label: 'nav.notifications' },
     { to: '/settings', label: 'nav.settings' },
-    { to: '/advisor/plans', label: 'nav.degree plans' },
+    { to: '/coordinator/plans', label: 'nav.degree plans' },
 ];
 
 export const NAV_BY_ROLE = {

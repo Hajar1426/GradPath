@@ -76,9 +76,11 @@ const PAGES = {
     '/coordinator/offerings': CoursesSchedulePage,
     '/coordinator/statistics': StatisticsPage,
     '/coordinator/announcements': AnnouncementsManagePage,
+    '/coordinator/plans': PlanReviewPage,
     '/coordinator/resources': ResourcesManagePage,
     '/student/resources': CourseResourcesPage,
     '/student/plan': DegreePlanBuilderPage,
+    
 };
 
 // Pages that are not in the sidebar (details pages), per role
@@ -136,6 +138,11 @@ const EXTRA_ROUTES = {
             path: '/coordinator/announcements/:id',
             element: <AnnouncementEditorPage />,
         },
+               {
+          path: '/coordinator/plans/:id',
+           element: <PlanReviewDetailPage />,
+      },
+
     ],
 };
 
