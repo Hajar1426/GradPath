@@ -11,7 +11,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 
-import { PLAN_STATUS } from '../../data/statusValues';
+import { PLAN_STATUS, ROLES } from '../../data/statusValues';
 import { programRules } from '../../data/programRules';
 
 export default function PlanReviewDetailPage() {
@@ -50,10 +50,12 @@ export default function PlanReviewDetailPage() {
           )
         : null;
 
-    const allowed =
-        advisor &&
-        student &&
-        student.advisorId === advisor.id;
+    const isAdvisor = currentUser.role === ROLES.ADVISOR;
+    const basePath = isAdvisor ? '/advisor/plans' : '/coordinator/plans';
+
+    const allowed = isAdvisor
+        ? Boolean(advisor && student && student.advisorId === advisor.id)
+        : true;
 
     if (!plan || !allowed) {
         return (
@@ -173,7 +175,7 @@ export default function PlanReviewDetailPage() {
                     courses={data.courses ?? []}
                 />
             </section>
-
+    {isAdvisor && (
             <section className="panel plan-review__decision">
                 <div>
                     <h2>Advisor decision</h2>
@@ -217,10 +219,10 @@ export default function PlanReviewDetailPage() {
                     </Button>
                 </div>
             </section>
-
+     )}
             <Link
                 className="btn btn--ghost"
-                to="/advisor/plans"
+                to={basePath}
             >
                 Back to degree plans
             </Link>

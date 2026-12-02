@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../../components/layout/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';
+import { ROLES } from '../../data/statusValues';
 
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
@@ -25,8 +26,11 @@ export default function PlanReviewPage() {
         advisees.map((student) => student.userId)
     );
 
+    const isAdvisor = currentUser.role === ROLES.ADVISOR;
+    const basePath = isAdvisor ? '/advisor/plans' : '/coordinator/plans';
+
     const plans = (data.degreePlans ?? []).filter(
-        (plan) => adviseeIds.has(plan.userId)
+        (plan) => !isAdvisor || adviseeIds.has(plan.userId)
     );
 
     function studentName(userId) {
@@ -41,14 +45,22 @@ export default function PlanReviewPage() {
         <main className="page page--plain">
             <PageHeader
                 title="Degree Plan Reviews"
-                subtitle="Review submitted degree plans from your advisees."
+                subtitle={
+                    isAdvisor
+                        ? 'Review submitted degree plans from your advisees.'
+                        : 'View the degree plans of all graduate students.'
+                }
             />
 
             <section className="panel">
                 {plans.length === 0 ? (
                     <EmptyState
                         title="No degree plans"
-                        message="There are no advisee degree plans to review."
+                        message={
+                        isAdvisor
+                            ? 'There are no advisee degree plans to review.'
+                            : 'No student has a degree plan yet.'
+                                }
                     />
                 ) : (
                     <div className="table-wrap">
@@ -91,9 +103,9 @@ export default function PlanReviewPage() {
                                         <td>
                                             <Link
                                                 className="btn btn--ghost"
-                                                to={`/advisor/plans/${plan.id}`}
+                                                to={`${basePath}/${plan.id}`}
                                             >
-                                                Review
+                                                {isAdvisor ? 'Review' : 'View'}
                                             </Link>
                                         </td>
                                     </tr>
