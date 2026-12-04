@@ -36,6 +36,12 @@ cd server
 npm install
 cp .env.example .env      # then put your own MongoDB connection string in .env
 npm run dev               # restarts on every save
+
+```
+To load the demo data into MongoDB (replaces the announcements, resources and import history):
+
+```
+npm run seed
 ```
 
 The API runs on http://localhost:5001/api. Check it with http://localhost:5001/api/health, which answers `{"data":{"status":"ok","db":"connected"}}`.
@@ -122,11 +128,12 @@ curl -X POST http://localhost:5001/api/announcements -H "Content-Type: applicati
 | --- | --- | --- | --- |
 | GET | `/api/resources` | query: `status` (draft, published, archived), `type` (guide, template, form, link), `course` (`Common` or a code like `ICS 553`) | 200, list newest first |
 | GET | `/api/resources/:id` | | 200 |
-| POST | `/api/resources` | `title`*, `type`*, `course`*, `url`* (`https://...` or `/resources/...`), `fileName`, `description`, `status` | 201 |
+| POST | `/api/resources` | `title`*, `type`*, `course`*, `url`* (`https://...`, `/resources/...` or `/uploads/...`), `fileName`, `description`, `status` | 201 |
+| POST | `/api/resources/upload` | form-data, field `file` (PDF, Word, Excel, PowerPoint or text, up to 5 MB) | 201, `{ url, fileName, size }` |
 | PATCH | `/api/resources/:id` | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}` | 200 |
-| DELETE | `/api/resources/:id` | | 204 |
+| DELETE | `/api/resources/:id` | only an archived resource, otherwise 409. Its uploaded file is removed too | 204 |
 
-`*` required. A new resource starts as `draft`.
+`*` required. A new resource starts as `draft`. To attach a file, upload it first, then create or update the resource with the `url` the upload returns.
 
 <details>
 <summary>Examples</summary>

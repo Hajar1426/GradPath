@@ -6,10 +6,11 @@
 //   await api.post('/announcements', { title, body, audience });
 
 async function request(method, path, body) {
+    const isForm = body instanceof FormData; // a file upload: the browser sets the headers itself
     const res = await fetch(`/api${path}`, {
         method,
-        headers: body ? { 'Content-Type': 'application/json' } : undefined,
-        body: body ? JSON.stringify(body) : undefined,
+        headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+        body: body && !isForm ? JSON.stringify(body) : body,
     });
 
     if (res.status === 204) return { data: null };
@@ -29,4 +30,10 @@ export const api = {
     post: (path, body) => request('POST', path, body),
     patch: (path, body) => request('PATCH', path, body),
     delete: (path) => request('DELETE', path),
+        // Sends one file as multipart/form-data in the field "file"
+    upload: (path, file) => {
+        const form = new FormData();
+        form.append('file', file);
+        return request('POST', path, form);
+    },
 };

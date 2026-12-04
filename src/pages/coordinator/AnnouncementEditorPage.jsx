@@ -17,7 +17,8 @@ import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
 import { PUBLISH_STATUS, ROLES } from '../../data/statusValues';
 import { audienceText, newId } from '../../utils/coordinatorHelpers';
-import { publishAnnouncement } from './announcementActions';
+import { publishAnnouncement, storeAnnouncement } from './announcementActions';
+import { saveAnnouncement } from '../../api/announcements';
 
 const TITLE_MAX = 100;
 
@@ -105,21 +106,29 @@ export default function AnnouncementEditorPage() {
         audience: form.audience,
     });
 
-    function saveDraft() {
+        async function saveDraft() {
         if (!check()) return;
-        const item = record();
-        updateCollection('announcements', (list) => (existing ? list.map((a) => (a.id === item.id ? item : a)) : [item, ...list]));
-        addAuditEvent({ userId: null, actorId: currentUser.id, action: existing ? 'announcement_updated' : 'announcement_created', detail: item.title });
-        showToast(status === PUBLISH_STATUS.PUBLISHED ? 'Changes saved.' : 'Draft saved.');
-        navigate('/coordinator/announcements');
+        try {
+            const saved = await saveAnnouncement(record(), isNew);
+            storeAnnouncement(updateCollection, saved);
+            addAuditEvent({ userId: null, actorId: currentUser.id, action: existing ? 'announcement_updated' : 'announcement_created', detail: saved.title });
+            showToast(status === PUBLISH_STATUS.PUBLISHED ? 'Changes saved.' : 'Draft saved.');
+            navigate('/coordinator/announcements');
+        } catch (error) {
+            showToast(`Could not save: ${error.message}`, 'error');
+        }
     }
 
-    function publish() {
+    async function publish() {
         setConfirmPublish(false);
         if (!check()) return;
-        const reached = publishAnnouncement(store, record(), currentUser);
-        showToast(`Published. ${reached} people were notified.`);
-        navigate('/coordinator/announcements');
+        try {
+            const reached = await publishAnnouncement(store, record(), currentUser, isNew);
+            showToast(`Published. ${reached} people were notified.`);
+            navigate('/coordinator/announcements');
+        } catch (error) {
+            showToast(`Could not publish: ${error.message}`, 'error');
+        }
     }
 
     return (
