@@ -137,7 +137,7 @@ export default function CoordinatorDashboardPage() {
 
     const columns = [
         { key: 'name', header: 'Student', sortable: true },
-        { key: 'studentId', header: 'ID', sortable: true },
+        { key: 'studentNumber', header: 'ID', sortable: true },
         { key: 'program', header: 'Program', sortable: true },
         {
             key: 'issue',

@@ -54,7 +54,7 @@ export default function StudentProfilePage() {
     const report = (data.annualReports ?? []).find((r) => r.studentId === currentUser?.id);
 
     const name = record?.name ?? rosterInfo?.name ?? currentUser?.name;
-    const studentNumber = record?.studentNumber ?? rosterInfo?.studentId;
+    const studentNumber = record?.studentNumber ?? rosterInfo?.studentNumber;
     const degree = record?.degree ?? rosterInfo?.degree;
     const studyLoad = getStudyLoad(record ?? rosterInfo ?? {});
     const changed = JSON.stringify(form) !== JSON.stringify(formFrom(record));

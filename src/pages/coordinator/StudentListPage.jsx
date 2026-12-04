@@ -49,7 +49,7 @@ export default function StudentListPage() {
             if (account === 'flagged') return r.notInLatestSheet;
             return true;
         })
-        .filter((r) => matchesSearch(query, r.name, r.email, r.studentId, r.nationality));
+        .filter((r) => matchesSearch(query, r.name, r.email, r.studentNumber, r.nationality));
 
     const columns = [
         {
@@ -63,7 +63,7 @@ export default function StudentListPage() {
                 </>
             ),
         },
-        { key: 'studentId', header: 'Student ID', sortable: true },
+        { key: 'studentNumber', header: 'Student ID', sortable: true },
         { key: 'degree', header: 'Degree', sortable: true, render: (r) => DEGREE_LABEL[r.degree] ?? '—' },
         { key: 'nationality', header: 'Nationality', sortable: true },
         {
@@ -101,7 +101,7 @@ export default function StudentListPage() {
         downloadCsv('approved-students.csv', [
             ['Student ID', 'Name', 'Email', 'Degree', 'Nationality', 'Advisor', 'Study load', 'Has account', 'In latest sheet'],
             ...rows.map((r) => [
-                r.studentId,
+                r.studentNumber,
                 r.name,
                 r.email,
                 DEGREE_LABEL[r.degree] ?? '',

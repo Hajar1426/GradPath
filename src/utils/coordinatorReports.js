@@ -58,7 +58,7 @@ export function studentsNeedingAttention(data) {
                 attentionId: a.id,
                 name: record?.name ?? nameOfUser(data, a.studentId),
                 email: record?.email ?? '',
-                studentId: record?.studentId ?? '—',
+                studentNumber: record?.studentNumber ?? '—',
                 program: record?.program ?? students.find((s) => s.userId === a.studentId)?.program ?? '—',
                 issue: 'report_unsatisfactory',
                 since: a.createdAt,
@@ -70,7 +70,7 @@ export function studentsNeedingAttention(data) {
             id: `noadv-${r.id}`,
             name: r.name,
             email: r.email,
-            studentId: r.studentId,
+            studentNumber: r.studentNumber,
             program: r.program,
             issue: 'missing_advisor'
         }));

@@ -103,7 +103,7 @@ const loadMax = Math.max(1, ...advisorLoad.map((a) => Math.max(a.capacity, a.val
                 ['Program', 'Students'],
                 ...byProgram.map((p) => [p.label, p.value]),
             ],
-            'Needs attention': [['Student', 'ID', 'Program', 'Issue'], ...attention.map((a) => [a.name, a.studentId, a.program, ISSUE_LABEL[a.issue]])],
+            'Needs attention': [['Student', 'ID', 'Program', 'Issue'], ...attention.map((a) => [a.name, a.studentNumber, a.program, ISSUE_LABEL[a.issue]])],
             Exceptions: [['Area', 'Item', 'What to check'], ...exceptions.map((e) => [e.area, e.item, e.detail])],
             'Advisor load': capacitySheet(data),
         });
@@ -112,7 +112,7 @@ const loadMax = Math.max(1, ...advisorLoad.map((a) => Math.max(a.capacity, a.val
 
     const attentionColumns = [
         { key: 'name', header: 'Student', sortable: true },
-        { key: 'studentId', header: 'ID', sortable: true },
+        { key: 'studentNumber', header: 'ID', sortable: true },
         { key: 'program', header: 'Program', sortable: true },
         { key: 'issue', header: 'Issue', sortable: true, render: (r) => <StatusBadge status={r.issue} tone={r.issue === 'missing_advisor' ? 'warning' : 'danger'} label={ISSUE_LABEL[r.issue]} /> },
     ];
