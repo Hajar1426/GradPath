@@ -1,5 +1,5 @@
 // Helpers for course resources. A resource url is a website, a file in public/, or an uploaded data: URL.
-export const MAX_UPLOAD_BYTES = 1024 * 1024; // 1 MB, because uploads are kept in browser storage
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB, because uploads are kept in browser storage
 export const UPLOAD_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt';
 
 export function fileTypeOf(resource) {

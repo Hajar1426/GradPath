@@ -59,7 +59,7 @@ export function DataProvider({ children }) {
     }, []);
 
     const value = useMemo(
-        () => ({ data, updateCollection, addAuditEvent, addNotification, resetData, setReadOnly }),
+        () => ({ data, updateCollection, replaceCollection, addAuditEvent, addNotification, resetData, setReadOnly }),
         [data, updateCollection, replaceCollection, addAuditEvent, addNotification, resetData, setReadOnly],
     );
 

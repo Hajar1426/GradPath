@@ -18,11 +18,12 @@ import { useReadOnly } from '../../hooks/useReadOnly';
 import { PUBLISH_STATUS } from '../../data/statusValues';
 import { RESOURCE_TYPES } from '../../data/resources';
 import { matchesSearch } from '../../utils/matchesSearch';
-import { newId, nameOfUser } from '../../utils/coordinatorHelpers';
-import { MAX_UPLOAD_BYTES, SORT_OPTIONS, UPLOAD_ACCEPT, fileTypeOf, readFileAsDataUrl, sortResources } from '../../utils/resourceFiles';
+import { nameOfUser } from '../../utils/coordinatorHelpers';
+import { MAX_UPLOAD_BYTES, SORT_OPTIONS, UPLOAD_ACCEPT, fileTypeOf, sortResources } from '../../utils/resourceFiles';
+import { deleteResource, saveResource, setResourceStatus, uploadResourceFile } from '../../api/resources';
 
 const TYPE_LABEL = Object.fromEntries(RESOURCE_TYPES.map((t) => [t.value, t.label]));
-const EMPTY = { title: '', type: 'guide', course: 'Common', source: 'file', url: '', fileName: '', fileData: '', description: '' };
+const EMPTY = { title: '', type: 'guide', course: 'Common', source: 'file', url: '', fileName: '', file: null, description: '' };
 const STATUS_OPTIONS = [
     { value: 'all', label: 'All statuses' },
     { value: PUBLISH_STATUS.PUBLISHED, label: 'Published' },
@@ -42,7 +43,7 @@ export default function ResourcesManagePage() {
     const [form, setForm] = useState(EMPTY);
     const [errors, setErrors] = useState({});
     const [pending, setPending] = useState(null); // { item, status }
-
+    const [toDelete, setToDelete] = useState(null); // resource waiting for delete confirmation
     const all = data.resources ?? [];
     const rows = sortResources(
         all
@@ -56,25 +57,21 @@ export default function ResourcesManagePage() {
         setEditing(item ?? 'new');
         setForm(
             item
-                ? { ...EMPTY, ...item, source: item.url.startsWith('http') ? 'link' : 'file', fileData: '', url: item.url.startsWith('http') ? item.url : '' }
+                ? { ...EMPTY, ...item, source: item.url.startsWith('http') ? 'link' : 'file', file: null, url: item.url.startsWith('http') ? item.url : '' }
                 : EMPTY,
         );
         setErrors({});
     }
 
-    async function chooseFile(file) {
+    // Keeps the chosen file in the form. It is uploaded to the server when the coordinator saves.
+    function chooseFile(file) {
         if (!file) return;
         if (file.size > MAX_UPLOAD_BYTES) {
-            setErrors((e) => ({ ...e, file: 'The file is larger than 1 MB. In the prototype, files are kept in the browser, so keep them small.' }));
+            setErrors((e) => ({ ...e, file: 'The file is larger than 5 MB.' }));
             return;
         }
-        try {
-            const dataUrl = await readFileAsDataUrl(file);
-            setForm((f) => ({ ...f, fileName: file.name, fileData: dataUrl, title: f.title || file.name.replace(/\.[^.]+$/, '') }));
-            setErrors((e) => ({ ...e, file: undefined }));
-        } catch (err) {
-            setErrors((e) => ({ ...e, file: err.message }));
-        }
+        setForm((f) => ({ ...f, file, fileName: file.name, title: f.title || file.name.replace(/\.[^.]+$/, '') }));
+        setErrors((e) => ({ ...e, file: undefined }));
     }
 
     function validate() {
@@ -83,45 +80,83 @@ export default function ResourcesManagePage() {
         if (!form.course.trim()) found.course = 'Enter a course code or "Common".';
         if (form.source === 'link' && !/^https?:\/\/\S+\.\S+/.test(form.url.trim())) found.url = 'Enter a full link starting with https://';
         const hasExistingFile = editing !== 'new' && editing && !editing.url.startsWith('http');
-        if (form.source === 'file' && !form.fileData && !hasExistingFile) found.file = 'Choose a file to upload.';
+        if (form.source === 'file' && !form.file && !hasExistingFile) found.file = 'Choose a file to upload.';
         return found;
     }
 
-    function save(publish) {
+    async function save(publish) {
         const found = validate();
         setErrors(found);
         if (Object.keys(found).length) return;
         const isNew = editing === 'new';
-        const keepFile = form.source === 'file' && !form.fileData && !isNew;
-        const record = {
-            ...(isNew ? { uploadedBy: currentUser.id } : editing),
-            id: isNew ? newId('res') : editing.id,
-            title: form.title.trim(),
-            type: form.type,
-            course: form.course.trim(),
-            description: form.description.trim(),
-            url: form.source === 'link' ? form.url.trim() : keepFile ? editing.url : form.fileData,
-            fileName: form.source === 'link' ? '' : keepFile ? editing.fileName : form.fileName,
-            status: publish ? PUBLISH_STATUS.PUBLISHED : isNew ? PUBLISH_STATUS.DRAFT : editing.status,
-            updatedAt: new Date().toISOString(),
-        };
         try {
-            updateCollection('resources', (list) => (isNew ? [record, ...list] : list.map((r) => (r.id === record.id ? record : r))));
-        } catch {
-            showToast('The file could not be saved. The browser storage may be full.', 'error');
-            return;
+            // 1. A new file goes to the server first; the server answers with its url.
+            let url = form.source === 'link' ? form.url.trim() : editing?.url;
+            let fileName = form.source === 'link' ? '' : editing?.fileName;
+            if (form.source === 'file' && form.file) {
+                ({ url, fileName } = await uploadResourceFile(form.file));
+            }
+            // 2. Then the resource itself is saved with that url.
+            const saved = await saveResource(
+                {
+                    id: isNew ? undefined : editing.id,
+                    title: form.title.trim(),
+                    type: form.type,
+                    course: form.course.trim(),
+                    description: form.description.trim(),
+                    url,
+                    fileName,
+                    status: publish ? PUBLISH_STATUS.PUBLISHED : isNew ? PUBLISH_STATUS.DRAFT : editing.status,
+                },
+                isNew,
+            );
+            storeResource(saved);
+            addAuditEvent({ userId: null, actorId: currentUser.id, action: isNew ? 'resource_uploaded' : 'resource_updated', detail: saved.title });
+            showToast(publish ? `"${saved.title}" published. Students can see it.` : `"${saved.title}" saved.`);
+            setEditing(null);
+        } catch (error) {
+            showToast(`Could not save: ${error.message}`, 'error');
         }
-        addAuditEvent({ userId: null, actorId: currentUser.id, action: isNew ? 'resource_uploaded' : 'resource_updated', detail: record.title });
-        showToast(publish ? `"${record.title}" published. Students can see it.` : `"${record.title}" saved.`);
-        setEditing(null);
     }
 
-    function changeStatus() {
+    // Puts the server's copy into the store (replaces it, or adds it at the top).
+    function storeResource(saved) {
+        updateCollection('resources', (list) =>
+            list.some((r) => r.id === saved.id) ? list.map((r) => (r.id === saved.id ? saved : r)) : [saved, ...list],
+        );
+    }
+
+    async function changeStatus() {
         const { item, status: next } = pending;
-        updateCollection('resources', (list) => list.map((r) => (r.id === item.id ? { ...r, status: next, updatedAt: new Date().toISOString() } : r)));
-        addAuditEvent({ userId: null, actorId: currentUser.id, action: `resource_${next}`, detail: item.title });
-        showToast(next === PUBLISH_STATUS.PUBLISHED ? `"${item.title}" published.` : `"${item.title}" archived.`);
         setPending(null);
+        try {
+            storeResource(await setResourceStatus(item.id, next));
+            addAuditEvent({ userId: null, actorId: currentUser.id, action: `resource_${next}`, detail: item.title });
+            showToast(next === PUBLISH_STATUS.PUBLISHED ? `"${item.title}" published.` : `"${item.title}" archived.`);
+        } catch (error) {
+            showToast(`Could not change the status: ${error.message}`, 'error');
+        }
+    }
+
+    async function confirmDelete() {
+        const item = toDelete;
+        setToDelete(null);
+        try {
+            await deleteResource(item.id);
+            updateCollection('resources', (list) => list.filter((r) => r.id !== item.id));
+            addAuditEvent({ userId: null, actorId: currentUser.id, action: 'resource_deleted', detail: item.title });
+            showToast(`"${item.title}" deleted.`);
+        } catch (error) {
+            showToast(`Could not delete: ${error.message}`, 'error');
+        }
+    }
+
+        // Runs the action chosen in a row's Actions list.
+    function runAction(resource, action) {
+        if (action === 'edit') openEditor(resource);
+        if (action === 'publish') setPending({ item: resource, status: PUBLISH_STATUS.PUBLISHED });
+        if (action === 'archive') setPending({ item: resource, status: PUBLISH_STATUS.ARCHIVED });
+        if (action === 'delete') setToDelete(resource);
     }
 
     const columns = [
@@ -141,21 +176,25 @@ export default function ResourcesManagePage() {
         { key: 'course', header: 'Related Course', sortable: true },
         { key: 'fileType', header: 'File Type', sortable: true, sortValue: fileTypeOf, render: fileTypeOf },
         { key: 'uploadedBy', header: 'Uploaded by', sortable: true, sortValue: (r) => nameOfUser(data, r.uploadedBy), render: (r) => nameOfUser(data, r.uploadedBy) },
-        {
+               {
             key: 'actions',
             header: <span className="sr-only">Actions</span>,
             render: (r) => (
                 <div className="table__actions table__actions--nowrap">
                     <ResourceActions resource={r} />
                     {!readOnly && (
-                        <>
-                            <Button variant="ghost" className="btn--small" onClick={() => openEditor(r)} aria-label={`Edit ${r.title}`}>Edit</Button>
-                            {r.status !== PUBLISH_STATUS.PUBLISHED ? (
-                                <Button className="btn--small" onClick={() => setPending({ item: r, status: PUBLISH_STATUS.PUBLISHED })} aria-label={`Publish ${r.title}`}>Publish</Button>
-                            ) : (
-                                <Button variant="ghost" className="btn--small" onClick={() => setPending({ item: r, status: PUBLISH_STATUS.ARCHIVED })} aria-label={`Archive ${r.title}`}>Archive</Button>
-                            )}
-                        </>
+                        <select
+                            className="row-actions"
+                            value=""
+                            aria-label={`Actions for ${r.title}`}
+                            onChange={(e) => runAction(r, e.target.value)}
+                        >
+                            <option value="" disabled>Actions</option>
+                            <option value="edit">Edit</option>
+                            {r.status !== PUBLISH_STATUS.PUBLISHED && <option value="publish">Publish</option>}
+                            {r.status === PUBLISH_STATUS.PUBLISHED && <option value="archive">Archive</option>}
+                            {r.status === PUBLISH_STATUS.ARCHIVED && <option value="delete">Delete</option>}
+                        </select>
                     )}
                 </div>
             ),
@@ -222,7 +261,7 @@ export default function ResourcesManagePage() {
                                 accept={UPLOAD_ACCEPT}
                                 onChange={(e) => chooseFile(e.target.files?.[0])}
                                 error={errors.file}
-                                hint={form.fileName ? `Selected: ${form.fileName}` : 'PDF, Word, Excel, PowerPoint or text. Up to 1 MB.'}
+                                hint={form.fileName ? `Selected: ${form.fileName}` : 'PDF, Word, Excel, PowerPoint or text. Up to 5 MB.'}
                             />
                         ) : (
                             <Input label="Link" required value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} error={errors.url} placeholder="https://" />
@@ -232,7 +271,8 @@ export default function ResourcesManagePage() {
                         <Input label="Related course" required value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} error={errors.course} hint='A course code like ICS 553, or "Common"' />
                         <Textarea label="Description" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
                     </Modal>
-                    <ConfirmationDialog
+           
+                           <ConfirmationDialog
                         open={Boolean(pending)}
                         title={pending?.status === PUBLISH_STATUS.PUBLISHED ? 'Publish resource?' : 'Archive resource?'}
                         message={pending?.status === PUBLISH_STATUS.PUBLISHED ? `Students will see "${pending.item.title}".` : `Students will no longer see "${pending?.item.title ?? ''}".`}
@@ -241,8 +281,18 @@ export default function ResourcesManagePage() {
                         onConfirm={changeStatus}
                         onCancel={() => setPending(null)}
                     />
+                    <ConfirmationDialog
+                        open={Boolean(toDelete)}
+                        title="Delete resource?"
+                        message={`"${toDelete?.title ?? ''}" will be removed for good. This cannot be undone.`}
+                        confirmLabel="Delete"
+                        variant="danger"
+                        onConfirm={confirmDelete}
+                        onCancel={() => setToDelete(null)}
+                    />
                 </>
             )}
         </main>
     );
 }
+

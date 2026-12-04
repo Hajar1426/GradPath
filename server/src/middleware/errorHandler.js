@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+import multer from 'multer';
+import { MAX_UPLOAD_BYTES } from '../constants/resources.js';
 
 // Every error ends here and leaves in the same shape:
 // { "error": { "message": "...", "details": [...] } }
@@ -19,6 +21,11 @@ export function errorHandler(err, _req, res, _next) {
     } else if (err.code === 11000) {
         status = 409;
         message = `Already exists: ${Object.keys(err.keyValue ?? {}).join(', ')}`;
+    } else if (err instanceof multer.MulterError) {
+        status = 400;
+        message = err.code === 'LIMIT_FILE_SIZE'
+            ? `The file is too large (${MAX_UPLOAD_BYTES / 1024 / 1024} MB max)`
+            : `Upload failed: ${err.message}`;
     } else if (err.type === 'entity.parse.failed') {
         status = 400;
         message = 'The request body is not valid JSON';
