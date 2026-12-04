@@ -68,7 +68,10 @@ All responses are JSON. Success: `{ "data": ... }`. Error: `{ "error": { "messag
 
 `*` required. `publishedAt` is set by the server the first time the status becomes `published`.
 
-Example: create
+<details>
+<summary>Examples</summary>
+
+Create:
 
 ```
 curl -X POST http://localhost:5001/api/announcements \
@@ -92,7 +95,7 @@ curl -X POST http://localhost:5001/api/announcements \
 }
 ```
 
-Example: validation error (400)
+Validation error (400):
 
 ```
 curl -X POST http://localhost:5001/api/announcements -H "Content-Type: application/json" -d '{"title":""}'
@@ -111,6 +114,90 @@ curl -X POST http://localhost:5001/api/announcements -H "Content-Type: applicati
 }
 ```
 
+</details>
+
+#### Course resources
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/resources` | query: `status` (draft, published, archived), `type` (guide, template, form, link), `course` (`Common` or a code like `ICS 553`) | 200, list newest first |
+| GET | `/api/resources/:id` | | 200 |
+| POST | `/api/resources` | `title`*, `type`*, `course`*, `url`* (`https://...` or `/resources/...`), `fileName`, `description`, `status` | 201 |
+| PATCH | `/api/resources/:id` | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}` | 200 |
+| DELETE | `/api/resources/:id` | | 204 |
+
+`*` required. A new resource starts as `draft`.
+
+<details>
+<summary>Examples</summary>
+
+Create:
+
+```
+curl -X POST http://localhost:5001/api/resources \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Thesis writing guide","type":"guide","course":"Common","url":"https://www.kfupm.edu.sa","description":"How to structure your thesis."}'
+```
+
+```json
+{
+  "data": {
+    "id": "6b130063be4adafe3087a900",
+    "title": "Thesis writing guide",
+    "type": "guide",
+    "course": "Common",
+    "url": "https://www.kfupm.edu.sa",
+    "fileName": "",
+    "description": "How to structure your thesis.",
+    "status": "draft",
+    "createdAt": "2026-12-04T18:03:15.240Z",
+    "updatedAt": "2026-12-04T18:03:15.240Z"
+  }
+}
+```
+
+Invalid fields (400):
+
+```json
+{
+  "error": {
+    "message": "Some fields are not valid",
+    "details": [
+      { "field": "type", "message": "type must be one of: guide, template, form, link" },
+      { "field": "course", "message": "Course must be \"Common\" or a code like \"ICS 553\"" },
+      { "field": "url", "message": "Enter a full link starting with https://" }
+    ]
+  }
+}
+```
+
+</details>
+
+#### Import history
+
+A record of each Excel import (approved student list or course offerings). The front end reads the file in the browser and sends the counts here. The history cannot be edited or deleted.
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/imports` | query: `kind` (students, offerings) | 200, list newest first |
+| GET | `/api/imports/:id` | | 200 |
+| POST | `/api/imports` | `fileName`*, `kind`*, `summary` (`new`, `updated`, `duplicate`, `invalid`: whole numbers, 0 or more), `notInSheet` | 201 |
+
+`*` required. The time of the import is `createdAt`.
+
+<details>
+<summary>Examples</summary>
+
+Create:
+
+```
+curl -X POST http://localhost:5001/api/imports \
+  -H "Content-Type: application/json" \
+  -d '{"fileName":"approved-students-261.xlsx","kind":"students","summary":{"new":4,"updated":1,"duplicate":0,"invalid":1},"notInSheet":0}'
+```
+
+</details>
+```
 ## Demo accounts
 
 All demo accounts use the password **demo1234**.
