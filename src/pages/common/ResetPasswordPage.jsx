@@ -39,11 +39,13 @@ export default function ResetPasswordPage() {
         updateCollection('users', (list) =>
             list.map((u) => {
                 if (u.id !== user.id) return u;
-                const { resetCode, ...rest } = u;
-                return { ...rest, password };
+                const updated = { ...u, password };
+                delete updated.resetCode;
+                return updated;
             }),
         );
-        addAuditEvent({ userId: user.id, actorId: user.id, action: 'password_reset' });        addNotification({
+        addAuditEvent({ userId: user.id, actorId: user.id, action: 'password_reset' });
+        addNotification({
             userId: user.id,
             title: 'Password changed',
             body: 'Your password was changed. If this was not you, contact the administrator.',
