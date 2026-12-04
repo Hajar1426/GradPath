@@ -9,7 +9,7 @@ export const IMPORT_KINDS = {
         description: 'Controls who can sign up. Columns: Student ID, Full name, Email, Degree, Nationality, Study load (optional).',
         sample: '/samples/approved-students-sample.xlsx',
         columns: {
-            studentId: ['student id', 'id', 'student number'],
+            studentNumber: ['student id', 'id', 'student number'],
             name: ['full name', 'name', 'student name'],
             email: ['email', 'university email', 'e-mail'],
             degree: ['degree', 'program level'],
@@ -104,7 +104,7 @@ export function applyStudentImport(roster, preview) {
         byEmail.delete(r.email.trim().toLowerCase());
         return {
             ...r,
-            studentId: values.studentId || r.studentId,
+            studentNumber: values.studentNumber || r.studentNumber,
             name: values.name,
             degree: normalizeDegree(values.degree),
             nationality: values.nationality || r.nationality,
@@ -116,7 +116,7 @@ export function applyStudentImport(roster, preview) {
     const stamp = Date.now();
     const added = [...byEmail.values()].map((values, i) => ({
         id: `r-${stamp}-${i}`,
-        studentId: values.studentId ?? '',
+        studentNumber: values.studentNumber ?? '',
         name: values.name,
         email: values.email,
         degree: normalizeDegree(values.degree),

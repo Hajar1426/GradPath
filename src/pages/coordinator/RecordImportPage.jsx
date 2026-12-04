@@ -29,7 +29,7 @@ import { newId, nameOfUser } from '../../utils/coordinatorHelpers';
 
 const PREVIEW_FIELDS = {
     students: [
-        { key: 'studentId', header: 'Student ID' },
+        { key: 'studentNumber', header: 'Student ID' },
         { key: 'name', header: 'Name' },
         { key: 'email', header: 'Email' },
         { key: 'degree', header: 'Degree' },
