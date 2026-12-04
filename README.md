@@ -110,7 +110,57 @@ curl -X POST http://localhost:5001/api/announcements -H "Content-Type: applicati
   }
 }
 ```
+#### Course resources
 
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/resources` | query: `status` (draft, published, archived), `type` (guide, template, form, link), `course` (`Common` or a code like `ICS 553`) | 200, list newest first |
+| GET | `/api/resources/:id` | | 200 |
+| POST | `/api/resources` | `title`*, `type`*, `course`*, `url`* (`https://...` or `/resources/...`), `fileName`, `description`, `status` | 201 |
+| PATCH | `/api/resources/:id` | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}` | 200 |
+| DELETE | `/api/resources/:id` | | 204 |
+
+`*` required. A new resource starts as `draft`.
+
+Example: create
+
+```
+curl -X POST http://localhost:5001/api/resources \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Thesis writing guide","type":"guide","course":"Common","url":"https://www.kfupm.edu.sa","description":"How to structure your thesis."}'
+```
+
+```json
+{
+  "data": {
+    "id": "6b130063be4adafe3087a900",
+    "title": "Thesis writing guide",
+    "type": "guide",
+    "course": "Common",
+    "url": "https://www.kfupm.edu.sa",
+    "fileName": "",
+    "description": "How to structure your thesis.",
+    "status": "draft",
+    "createdAt": "2026-12-04T18:03:15.240Z",
+    "updatedAt": "2026-12-04T18:03:15.240Z"
+  }
+}
+```
+
+Example: invalid fields (400)
+
+```json
+{
+  "error": {
+    "message": "Some fields are not valid",
+    "details": [
+      { "field": "type", "message": "type must be one of: guide, template, form, link" },
+      { "field": "course", "message": "Course must be \"Common\" or a code like \"ICS 553\"" },
+      { "field": "url", "message": "Enter a full link starting with https://" }
+    ]
+  }
+}
+```
 ## Demo accounts
 
 All demo accounts use the password **demo1234**.
