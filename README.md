@@ -25,6 +25,92 @@ Other commands:
 | `npm run build` | Builds the production version into `dist/` |
 | `npm run lint` | Checks the code style |
 
+## Back end (Phase 5)
+
+The API lives in `server/`. It uses Node.js, Express 5 and MongoDB (through Mongoose). Team rules for the API are in [`docs/backend-conventions.md`](docs/backend-conventions.md).
+
+### Run it
+
+```
+cd server
+npm install
+cp .env.example .env      # then put your own MongoDB connection string in .env
+npm run dev               # restarts on every save
+```
+
+The API runs on http://localhost:5001/api. Check it with http://localhost:5001/api/health, which answers `{"data":{"status":"ok","db":"connected"}}`.
+
+Run the front end at the same time (`npm run dev` in the project root). Vite sends every `/api/...` call to port 5001, so pages call `api.get('/announcements')` from `src/api/client.js`.
+
+### Environment variables (`server/.env`)
+
+| Name | Required | Example | What it is |
+| --- | --- | --- | --- |
+| `MONGODB_URI` | Yes | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/gradpath` | MongoDB Atlas connection string (or `mongodb://127.0.0.1:27017/gradpath` for a local MongoDB) |
+| `PORT` | No | `5001` | Port of the API |
+| `CLIENT_ORIGIN` | No | `http://localhost:5173` | Front-end address allowed by CORS |
+
+`.env` is in `.gitignore`. Never commit it, and never paste the connection string into an AI tool. Each member uses their own Atlas user.
+
+### API reference
+
+All responses are JSON. Success: `{ "data": ... }`. Error: `{ "error": { "message": "...", "details": [ ... ] } }`.
+
+#### Announcements
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/announcements` | query: `status` (draft, published, archived), `audience` (a role) | 200, list newest first |
+| GET | `/api/announcements/:id` | | 200 |
+| POST | `/api/announcements` | `title`*, `body`*, `audience`* (list of roles), `category` (general, deadline, meeting, policy), `status` | 201 |
+| PATCH | `/api/announcements/:id` | any of the POST fields | 200 |
+| DELETE | `/api/announcements/:id` | | 204 |
+
+`*` required. `publishedAt` is set by the server the first time the status becomes `published`.
+
+Example: create
+
+```
+curl -X POST http://localhost:5001/api/announcements \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Term 261 offerings published","body":"Add courses to your plan.","audience":["student","advisor"],"category":"general","status":"published"}'
+```
+
+```json
+{
+  "data": {
+    "id": "6750f1c2a1b2c3d4e5f60718",
+    "title": "Term 261 offerings published",
+    "category": "general",
+    "body": "Add courses to your plan.",
+    "audience": ["student", "advisor"],
+    "status": "published",
+    "publishedAt": "2026-12-04T09:00:00.000Z",
+    "createdAt": "2026-12-04T09:00:00.000Z",
+    "updatedAt": "2026-12-04T09:00:00.000Z"
+  }
+}
+```
+
+Example: validation error (400)
+
+```
+curl -X POST http://localhost:5001/api/announcements -H "Content-Type: application/json" -d '{"title":""}'
+```
+
+```json
+{
+  "error": {
+    "message": "Some fields are not valid",
+    "details": [
+      { "field": "title", "message": "Title is required" },
+      { "field": "body", "message": "Body is required" },
+      { "field": "audience", "message": "Choose at least one audience" }
+    ]
+  }
+}
+```
+
 ## Demo accounts
 
 All demo accounts use the password **demo1234**.
