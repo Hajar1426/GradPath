@@ -18,7 +18,8 @@ import { PUBLISH_STATUS } from '../../data/statusValues';
 import { matchesSearch } from '../../utils/matchesSearch';
 import { formatDate } from '../../utils/formatDate';
 import { audienceText } from '../../utils/coordinatorHelpers';
-import { publishAnnouncement } from './announcementActions';
+import { publishAnnouncement, storeAnnouncement } from './announcementActions';
+import { setAnnouncementStatus } from '../../api/announcements';
 
 const PAGE_SIZE = 6;
 
@@ -50,19 +51,24 @@ export default function AnnouncementsManagePage() {
         setPage(1);
     };
 
-    function confirmAction() {
+        async function confirmAction() {
         const { item, action } = pending;
-        if (action === 'publish') {
-            const reached = publishAnnouncement(store, item, currentUser);
-            showToast(`Published. ${reached} people were notified.`);
-        } else {
-            updateCollection('announcements', (list) => list.map((a) => (a.id === item.id ? { ...a, status: PUBLISH_STATUS.ARCHIVED } : a)));
-            addAuditEvent({ userId: null, actorId: currentUser.id, action: 'announcement_archived', detail: item.title });
-            showToast('Announcement archived. Readers no longer see it.');
-        }
         setPending(null);
+        try {
+            if (action === 'publish') {
+                const reached = await publishAnnouncement(store, item, currentUser);
+                showToast(`Published. ${reached} people were notified.`);
+            } else {
+                const saved = await setAnnouncementStatus(item.id, PUBLISH_STATUS.ARCHIVED);
+                storeAnnouncement(updateCollection, saved);
+                addAuditEvent({ userId: null, actorId: currentUser.id, action: 'announcement_archived', detail: item.title });
+                showToast('Announcement archived. Readers no longer see it.');
+            }
+        } catch (error) {
+            showToast(`Could not ${action}: ${error.message}`, 'error');
+        }
     }
-
+    
     return (
         <main className="page">
             <PageHeader title="Announcements" subtitle="Stay updated with the latest news and deadlines from your department." />

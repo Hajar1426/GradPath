@@ -27,6 +27,12 @@ export function DataProvider({ children }) {
         setData((prev) => ({ ...prev, [name]: updater(prev[name] ?? []) }));
     }, []);
 
+
+    // Puts a list loaded from the server into the store. Not a user change, so view-only accounts get it too.
+    const replaceCollection = useCallback((name, list) => {
+        setData((prev) => ({ ...prev, [name]: list }));
+    }, []);
+
     const addAuditEvent = useCallback(
         (event) => {
             updateCollection('auditEvents', (list) => [
@@ -54,7 +60,7 @@ export function DataProvider({ children }) {
 
     const value = useMemo(
         () => ({ data, updateCollection, addAuditEvent, addNotification, resetData, setReadOnly }),
-        [data, updateCollection, addAuditEvent, addNotification, resetData, setReadOnly],
+        [data, updateCollection, replaceCollection, addAuditEvent, addNotification, resetData, setReadOnly],
     );
 
     return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

@@ -36,8 +36,13 @@ cd server
 npm install
 cp .env.example .env      # then put your own MongoDB connection string in .env
 npm run dev               # restarts on every save
-```
 
+```
+To load the demo data into MongoDB (replaces the announcements, resources and import history):
+
+```
+npm run seed
+```
 The API runs on http://localhost:5001/api. Check it with http://localhost:5001/api/health, which answers `{"data":{"status":"ok","db":"connected"}}`.
 
 Run the front end at the same time (`npm run dev` in the project root). Vite sends every `/api/...` call to port 5001, so pages call `api.get('/announcements')` from `src/api/client.js`.
