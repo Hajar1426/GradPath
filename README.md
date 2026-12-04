@@ -68,7 +68,10 @@ All responses are JSON. Success: `{ "data": ... }`. Error: `{ "error": { "messag
 
 `*` required. `publishedAt` is set by the server the first time the status becomes `published`.
 
-Example: create
+<details>
+<summary>Examples</summary>
+
+Create:
 
 ```
 curl -X POST http://localhost:5001/api/announcements \
@@ -92,7 +95,7 @@ curl -X POST http://localhost:5001/api/announcements \
 }
 ```
 
-Example: validation error (400)
+Validation error (400):
 
 ```
 curl -X POST http://localhost:5001/api/announcements -H "Content-Type: application/json" -d '{"title":""}'
@@ -110,6 +113,9 @@ curl -X POST http://localhost:5001/api/announcements -H "Content-Type: applicati
   }
 }
 ```
+
+</details>
+
 #### Course resources
 
 | Method | Route | Body / query | Success |
@@ -122,7 +128,10 @@ curl -X POST http://localhost:5001/api/announcements -H "Content-Type: applicati
 
 `*` required. A new resource starts as `draft`.
 
-Example: create
+<details>
+<summary>Examples</summary>
+
+Create:
 
 ```
 curl -X POST http://localhost:5001/api/resources \
@@ -147,7 +156,7 @@ curl -X POST http://localhost:5001/api/resources \
 }
 ```
 
-Example: invalid fields (400)
+Invalid fields (400):
 
 ```json
 {
@@ -160,6 +169,34 @@ Example: invalid fields (400)
     ]
   }
 }
+```
+
+</details>
+
+#### Import history
+
+A record of each Excel import (approved student list or course offerings). The front end reads the file in the browser and sends the counts here. The history cannot be edited or deleted.
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/imports` | query: `kind` (students, offerings) | 200, list newest first |
+| GET | `/api/imports/:id` | | 200 |
+| POST | `/api/imports` | `fileName`*, `kind`*, `summary` (`new`, `updated`, `duplicate`, `invalid`: whole numbers, 0 or more), `notInSheet` | 201 |
+
+`*` required. The time of the import is `createdAt`.
+
+<details>
+<summary>Examples</summary>
+
+Create:
+
+```
+curl -X POST http://localhost:5001/api/imports \
+  -H "Content-Type: application/json" \
+  -d '{"fileName":"approved-students-261.xlsx","kind":"students","summary":{"new":4,"updated":1,"duplicate":0,"invalid":1},"notInSheet":0}'
+```
+
+</details>
 ```
 ## Demo accounts
 

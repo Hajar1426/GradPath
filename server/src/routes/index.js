@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import announcementsRoutes from './announcements.routes.js';
 import resourcesRoutes from './resources.routes.js';
+import importsRoutes from './imports.routes.js';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ router.get('/health', (_req, res) => {
 // Each member adds their resource here, one line each:
 router.use('/announcements', announcementsRoutes);
 router.use('/resources', resourcesRoutes);
+router.use('/imports', importsRoutes);
 // router.use('/auth', authRoutes);
 // router.use('/users', usersRoutes);
 // router.use('/degree-plans', degreePlansRoutes);
