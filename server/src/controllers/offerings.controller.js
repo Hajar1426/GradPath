@@ -1,11 +1,25 @@
 import { matchedData } from 'express-validator';
 import { Offering } from '../models/Offering.js';
+import { Course } from '../models/Course.js';
 import { ApiError } from '../utils/ApiError.js';
 import { recordAudit } from '../utils/audit.js';
 import { PUBLISH_STATUS } from '../constants/statusValues.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const label = (o) => `${o.courseCode} section ${o.section} term ${o.term}`;
+
+// Title and area always come from the course catalog, so an offering can never show
+// a wrong course name. A course code that is not in the catalog is rejected with 400.
+async function copyFromCatalog(target) {
+    const course = await Course.findOne({ code: target.courseCode });
+    if (!course) {
+        throw ApiError.badRequest('Some fields are not valid', [
+            { field: 'courseCode', message: `${target.courseCode} is not in the course catalog` },
+        ]);
+    }
+    target.title = course.title;
+    target.area = course.area;
+}
 
 // GET /api/offerings?term=261&status=published&area=A&courseCode=ICS 553&search=learning
 export async function listOfferings(req, res) {
@@ -37,6 +51,7 @@ export async function createOffering(req, res) {
     const fields = matchedData(req, { locations: ['body'] }); // only the fields we validated
     if (fields.status === PUBLISH_STATUS.PUBLISHED) fields.publishedAt = new Date();
 
+    await copyFromCatalog(fields);
     const item = await Offering.create(fields); // a repeated course + term + section ends as 409
     await recordAudit({
         actor: req.user,
@@ -57,6 +72,7 @@ export async function updateOffering(req, res) {
     if (fields.status === PUBLISH_STATUS.PUBLISHED && !item.publishedAt) fields.publishedAt = new Date();
 
     item.set(fields);
+        await copyFromCatalog(item); // also fixes an offering that was saved before this check existed
     await item.save(); // runs the schema validation and the unique index again
 
     let action = 'offering_updated';
