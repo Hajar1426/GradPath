@@ -5,7 +5,7 @@ import { RosterEntry } from '../models/RosterEntry.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateCode } from '../utils/codes.js';
-import { recordAudit, notify } from '../utils/audit.js';
+import { recordAudit, notify, notifyAdmins } from '../utils/audit.js';
 import { signToken } from '../utils/token.js';
 
 const RESET_LINK_MINUTES = 60;
@@ -78,6 +78,11 @@ export async function signUp(req, res) {
     await row.save();
 
     await recordAudit({ user: created, actor: created, action: 'account_created' });
+    await notifyAdmins({
+        title: 'New account created',
+        body: `${row.name} (${address}) signed up and is waiting to activate the account.`,
+        link: `/admin/users?highlight=${encodeURIComponent(address)}`,
+    });
     res.status(201).json({
         data: { name: row.name, email: address, message: 'Check your email for the activation link.', ...demoOnly('activationCode', activationCode) },
     });
@@ -120,6 +125,11 @@ export async function activate(req, res) {
     user.activationCode = null; // a link works only once
     await user.save();
     await recordAudit({ user, actor: user, action: 'account_activated' });
+    await notifyAdmins({
+        title: 'Account activated',
+        body: `${user.name} (${user.email}) activated the account and can sign in now.`,
+        link: `/admin/users?highlight=${encodeURIComponent(user.email)}`,
+    });
     res.json({ data: { message: 'Account activated. You can sign in now.' } });
 }
 
