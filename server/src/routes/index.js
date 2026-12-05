@@ -11,6 +11,7 @@ import notificationsRoutes from './notifications.routes.js';
 import settingsRoutes from './settings.routes.js';
 import rosterRoutes from './roster.routes.js';
 import offeringsRoutes from './offerings.routes.js';
+import coursesRoutes from './courses.routes.js';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.use('/notifications', notificationsRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/roster', rosterRoutes);
 router.use('/offerings', offeringsRoutes);
+router.use('/courses', coursesRoutes);
 // router.use('/degree-plans', degreePlansRoutes);
 // router.use('/annual-reports', annualReportsRoutes);
 
