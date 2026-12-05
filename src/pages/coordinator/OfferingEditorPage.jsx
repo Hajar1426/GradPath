@@ -3,8 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../../components/layout/PageHeader';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import Select from '../../components/common/Select';
-import { AREAS } from '../../utils/schedule';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmationDialog from '../../components/common/ConfirmationDialog';
@@ -19,7 +17,7 @@ import { saveOffering } from '../../api/offerings';
 import { formatDateTime } from '../../utils/formatDate';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
-const EMPTY = { courseCode: '', title: '', area: 'A', term: '', section: '01', instructor: '', days: '', time: '', seats: '' };
+const EMPTY = { courseCode: '', term: '', section: '01', instructor: '', days: '', time: '', seats: '' };
 
 function toForm(offering) {
     const [start = '', end = ''] = (offering.time ?? '').split('-');
@@ -27,13 +25,14 @@ function toForm(offering) {
 }
 
 // The server's field names -> the form field that shows the message.
-const SERVER_FIELD = { courseCode: 'courseCode', title: 'title', term: 'term', section: 'section', seats: 'seats', time: 'time', days: 'time', '': 'time' };
+const SERVER_FIELD = { courseCode: 'courseCode', term: 'term', section: 'section', seats: 'seats', time: 'time', days: 'time', '': 'time' };
 
-function validate(form) {
+// course: the catalog entry for the code, or undefined.
+function validate(form, course) {
     const errors = {};
     const code = normalizeCourseCode(form.courseCode);
     if (!COURSE_CODE_PATTERN.test(code)) errors.courseCode = 'Enter a course code like ICS 553.';
-    if (!form.title.trim()) errors.title = 'Enter the course title.';
+    else if (!course) errors.courseCode = `${code} is not in the course catalog.`;
     if (!TERM_PATTERN.test(form.term.trim())) errors.term = 'Enter a 3-digit term, like 261.';
     if (!/^\d{1,2}$/.test(form.section.trim())) errors.section = 'Enter a section number, like 01.';
     if (form.seats === '' || !/^\d+$/.test(form.seats) || Number(form.seats) > 200) errors.seats = 'Enter a whole number of seats from 0 to 200.';
@@ -71,11 +70,13 @@ export default function OfferingEditorPage() {
         );
     }
 
+    const course = (data.courses ?? []).find((c) => c.code === normalizeCourseCode(form.courseCode));
     const draft = {
         id: existing?.id ?? 'new',
         courseCode: normalizeCourseCode(form.courseCode),
-        title: form.title.trim(),
-        area: form.area,
+        // Title and area come from the course catalog (the server copies them the same way).
+        title: course?.title ?? '',
+        area: course?.area ?? null,
         term: form.term.trim(),
         section: form.section.trim().padStart(2, '0'),
         instructor: form.instructor.trim(),
@@ -98,7 +99,7 @@ export default function OfferingEditorPage() {
 
     async function save(status) {
         setConfirmPublish(false);
-        const found = validate(form);
+        const found = validate(form, course);
         setErrors(found);
         if (Object.keys(found).length) {
             showToast('Fix the highlighted fields first.', 'error');
@@ -153,7 +154,7 @@ export default function OfferingEditorPage() {
         <main className="page">
             <Link className="back-link" to="/coordinator/offerings">← Back to offerings</Link>
             <div className="page__toolbar">
-                <PageHeader title={isNew ? 'New offering' : `Edit ${existing.courseCode}`} subtitle="Required fields are marked with *. Warnings do not stop you from saving." />
+                <PageHeader title={isNew ? 'New offering' : `Edit ${existing.courseCode}`} subtitle="Required fields are marked with *. The title and area come from the course catalog. Warnings do not stop you from saving." />
                 {!isNew && <StatusBadge status={currentStatus} />}
             </div>
             <form
@@ -165,8 +166,10 @@ export default function OfferingEditorPage() {
                 }}
             >
                 <Input label="Course code" required value={form.courseCode} onChange={(e) => setField('courseCode', e.target.value)} error={errors.courseCode} hint="For example ICS 553" />
-                <Input label="Course title" required value={form.title} onChange={(e) => setField('title', e.target.value)} error={errors.title} />
-                <Select label="Area" value={form.area} onChange={(e) => setField('area', e.target.value)} options={AREAS.map((a) => ({ value: a, label: `Area ${a}` }))} hint="Sets the color on the weekly schedule" />
+                <dl className="detail-list form-grid__wide" style={{ margin: 0 }}>
+                    <dt>Course title</dt><dd>{course?.title ?? <span className="cell__sub">Enter a course code from the catalog</span>}</dd>
+                    <dt>Area</dt><dd>{course ? (course.area ? `Area ${course.area}` : 'No area') : '—'}</dd>
+                </dl>
                 <Input label="Term" required value={form.term} onChange={(e) => setField('term', e.target.value)} error={errors.term} hint="3 digits, for example 261" inputMode="numeric" />
                 <Input label="Section" required value={form.section} onChange={(e) => setField('section', e.target.value)} error={errors.section} />
                 <Input label="Instructor" value={form.instructor} onChange={(e) => setField('instructor', e.target.value)} />

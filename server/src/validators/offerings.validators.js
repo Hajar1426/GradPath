@@ -34,10 +34,10 @@ const fieldRules = (optional, at = '') => {
             .isString().withMessage('Course code is required').bail()
             .customSanitizer(normalizeCourseCode)
             .matches(COURSE_CODE_PATTERN).withMessage('Enter a course code like ICS 553'),
-        opt(field('title'))
-            .isString().withMessage('Course title is required').bail()
-            .trim().notEmpty().withMessage('Course title is required').bail()
-            .isLength({ max: 150 }).withMessage('Course title is too long (150 max)'),
+        // title and area may be sent but are ignored: the controller copies them from the course catalog.
+        field('title').optional({ values: 'null' })
+            .isString().withMessage('Course title must be text').bail()
+            .trim().isLength({ max: 150 }).withMessage('Course title is too long (150 max)'),
         opt(field('term'))
             .isString().withMessage('Term is required').bail()
             .trim().matches(TERM_PATTERN).withMessage('Enter a 3-digit term, like 261'),
@@ -46,7 +46,7 @@ const fieldRules = (optional, at = '') => {
             .isString().withMessage('Section must be text, like "01"').bail()
             .trim().matches(/^\d{1,2}$/).withMessage('Enter a section number, like 01').bail()
             .customSanitizer((v) => v.padStart(2, '0')),
-        field('area').optional()
+        field('area').optional({ values: 'null' })
             .isString().bail().toUpperCase()
             .isIn(OFFERING_AREAS).withMessage(`Area must be one of: ${OFFERING_AREAS.join(', ')}`),
         field('instructor').optional()

@@ -20,7 +20,7 @@ export const IMPORT_KINDS = {
     },
     offerings: {
         label: 'Course offerings',
-        description: 'Adds or updates offerings as drafts. Columns: Course code, Title, Term, Section, Instructor, Days, Time, Seats.',
+        description: 'Adds or updates offerings as drafts. Columns: Course code, Term, Section, Instructor, Days, Time, Seats. The title and area come from the course catalog.',
         sample: '/samples/course-offerings-sample.xlsx',
         columns: {
             courseCode: ['course code', 'course', 'code'],
@@ -164,9 +164,8 @@ function normalizeDays(value) {
 function checkOffering(values, rawDays) {
     const problems = [];
     if (!COURSE_CODE_PATTERN.test(values.courseCode)) problems.push(`Course code "${values.courseCode || 'empty'}" should look like ICS 553`);
-    if (!values.title) problems.push('Title is missing, and this course is not in the course catalog');
+    if (COURSE_CODE_PATTERN.test(values.courseCode) && !values.title) problems.push(`${values.courseCode} is not in the course catalog`);
     if (!TERM_PATTERN.test(values.term)) problems.push(`Term "${values.term || 'empty'}" should be 3 digits, like 261`);
-    if (!['A', 'B', 'C', 'D'].includes(values.area)) problems.push(`Area "${values.area}" should be A, B, C or D`);
     if (!/^\d{2}$/.test(values.section)) problems.push(`Section "${values.section}" should be a number, like 01`);
     if (values.days === null) problems.push(`Days "${rawDays}" can only be Sun, Mon, Tue, Wed, Thu`);
     if (values.time && !checkTime(values.time)) problems.push(`Time "${values.time}" should look like 08:00-09:15, with the end after the start`);
@@ -178,7 +177,8 @@ function checkOffering(values, rawDays) {
     return problems;
 }
 
-// courses: the course catalog. A blank title or area in the sheet is taken from it.
+// courses: the course catalog. The title and area always come from it, like on the server,
+// so a Title or Area column in the sheet is ignored.
 export function buildOfferingPreview(rows, fieldMap, offerings, courses = []) {
     const seen = new Set();
     const existing = new Set(offerings.map((o) => offeringKey(o)));
@@ -190,8 +190,8 @@ export function buildOfferingPreview(rows, fieldMap, offerings, courses = []) {
         const values = {
             ...raw,
             courseCode,
-            title: raw.title || course?.title || '',
-            area: (raw.area || course?.area || 'A').toUpperCase(),
+            title: course?.title ?? '',
+            area: course?.area ?? null,
             section: (raw.section || '01').padStart(2, '0'),
             days: raw.days ? normalizeDays(raw.days) : '',
         };
@@ -219,9 +219,7 @@ export function offeringImportRows(preview) {
     return preview
         .filter((p) => p.status === IMPORT_ROW_STATUS.NEW || p.status === IMPORT_ROW_STATUS.UPDATED)
         .map(({ values: v }) => ({
-            courseCode: v.courseCode,
-            title: v.title,
-            area: v.area,
+            courseCode: v.courseCode, // the server adds the title and area from the catalog
             term: v.term,
             section: v.section,
             instructor: v.instructor ?? '',

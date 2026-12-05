@@ -2,7 +2,7 @@
   {
     "area": "A",
     "courseCode": "ICS 553",
-    "title": "Advanced Machine Learning",
+    "title": "Algorithms and Complexity",
     "term": "261",
     "section": "01",
     "instructor": "Dr. Yahya Osais",
@@ -15,9 +15,9 @@
     "updatedAt": "2026-10-29T10:05:00.000Z"
   },
   {
-    "area": "B",
+    "area": "C",
     "courseCode": "ICS 571",
-    "title": "Distributed Systems",
+    "title": "Client Server Programming",
     "term": "261",
     "section": "01",
     "instructor": "Dr. Huda Alsaleh",
@@ -30,8 +30,8 @@
     "updatedAt": "2026-10-29T10:05:00.000Z"
   },
   {
-    "area": "C",
-    "courseCode": "SWE 530",
+    "area": "D",
+    "courseCode": "SWE 536",
     "title": "Software Architecture",
     "term": "261",
     "section": "01",
@@ -45,8 +45,8 @@
     "updatedAt": "2026-10-29T10:05:00.000Z"
   },
   {
-    "area": "D",
-    "courseCode": "SEC 520",
+    "area": "C",
+    "courseCode": "SEC 521",
     "title": "Network Security",
     "term": "261",
     "section": "01",
@@ -61,8 +61,8 @@
   },
   {
     "area": "A",
-    "courseCode": "ICS 610",
-    "title": "Research Methods",
+    "courseCode": "ICS 557",
+    "title": "Advanced Machine Learning",
     "term": "262",
     "section": "01",
     "instructor": "Dr. Yahya Osais",
@@ -75,9 +75,9 @@
     "updatedAt": "2026-11-02T10:00:00.000Z"
   },
   {
-    "area": "B",
-    "courseCode": "ICS 574",
-    "title": "Cloud Computing",
+    "area": "C",
+    "courseCode": "ICS 572",
+    "title": "Distributed Computing",
     "term": "261",
     "section": "01",
     "instructor": "Dr. Huda Alsaleh",
@@ -90,9 +90,9 @@
     "updatedAt": "2026-11-03T10:00:00.000Z"
   },
   {
-    "area": "A",
+    "area": "B",
     "courseCode": "ICS 535",
-    "title": "Design and Analysis of Algorithms",
+    "title": "Theory and Design of Programming Languages",
     "term": "252",
     "section": "01",
     "instructor": "Dr. Huda Alsaleh",

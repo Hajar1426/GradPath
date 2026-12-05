@@ -12,13 +12,13 @@ import {
 import { toJSONPlugin } from '../utils/toJSON.js';
 
 // Same fields as src/data/offerings.js on the front end.
-// title and area are kept here for now. When the course catalog API exists (Member 3),
-// they can come from the course with the same courseCode instead.
+// title and area are copied from the course catalog (Course model, Member 3) on every
+// create and update, so they always match the course with the same courseCode.
 const offeringSchema = new mongoose.Schema(
     {
         courseCode: { type: String, required: true, trim: true, match: [COURSE_CODE_PATTERN, 'Course code should look like ICS 553'] },
         title: { type: String, required: true, trim: true, maxlength: 150 },
-        area: { type: String, enum: OFFERING_AREAS, default: 'A' },
+        area: { type: String, enum: [...OFFERING_AREAS, null], default: null }, // null: course has no area
         term: { type: String, required: true, trim: true, match: [TERM_PATTERN, 'Term should be 3 digits, like 261'] },
         section: { type: String, trim: true, default: '01', match: [SECTION_PATTERN, 'Section should look like 01'] },
         instructor: { type: String, trim: true, maxlength: 100, default: '' },

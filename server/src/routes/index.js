@@ -12,6 +12,8 @@ import settingsRoutes from './settings.routes.js';
 import rosterRoutes from './roster.routes.js';
 import offeringsRoutes from './offerings.routes.js';
 import coursesRoutes from './courses.routes.js';
+import degreePlansRoutes from './degreePlans.routes.js';
+import courseAuthorizationsRoutes from './courseAuthorizations.routes.js';
 
 const router = Router();
 
@@ -33,7 +35,8 @@ router.use('/settings', settingsRoutes);
 router.use('/roster', rosterRoutes);
 router.use('/offerings', offeringsRoutes);
 router.use('/courses', coursesRoutes);
-// router.use('/degree-plans', degreePlansRoutes);
+router.use('/degree-plans', degreePlansRoutes);
+router.use('/course-authorizations', courseAuthorizationsRoutes);
 // router.use('/annual-reports', annualReportsRoutes);
 
 
