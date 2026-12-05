@@ -1,6 +1,7 @@
-import { body } from 'express-validator';
+import { body, param, query } from 'express-validator';
+import { PLAN_STATUS } from '../constants/statusValues.js';
 import { COURSE_CODE_PATTERN, OFFERING_AREAS, TERM_PATTERN, normalizeCourseCode } from '../constants/offerings.js';
-import { PROGRAMS, TERM_TYPES } from '../constants/planning.js';
+import { PLAN_DECISIONS, PROGRAMS, TERM_TYPES } from '../constants/planning.js';
 
 const programs = Object.values(PROGRAMS);
 
@@ -31,4 +32,23 @@ export const saveDraftRules = [
         if (new Set(codes).size !== codes.length) throw new Error('A course appears twice in the plan');
         return true;
     }),
+];
+
+
+const planStatuses = Object.values(PLAN_STATUS);
+
+export const idRule = [param('id').isMongoId().withMessage('Invalid degree plan id')];
+
+// GET /api/degree-plans?status=submitted
+export const listRules = [
+    query('status').optional().isIn(planStatuses).withMessage(`status must be one of: ${planStatuses.join(', ')}`),
+];
+
+// POST /api/degree-plans/:id/decision   { "decision": "approved", "comment": "Looks good" }
+export const decisionRules = [
+    ...idRule,
+    body('decision').isIn(PLAN_DECISIONS).withMessage(`decision must be one of: ${PLAN_DECISIONS.join(', ')}`),
+    body('comment').optional()
+        .isString().withMessage('comment must be text').bail()
+        .trim().isLength({ max: 1000 }).withMessage('comment is too long (1000 max)'),
 ];

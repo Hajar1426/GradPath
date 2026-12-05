@@ -2,8 +2,9 @@ import { matchedData } from 'express-validator';
 import { DegreePlan } from '../models/DegreePlan.js';
 import { PlanVersion } from '../models/PlanVersion.js';
 import { Course } from '../models/Course.js';
+import { Notification } from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
-import { PLAN_STATUS } from '../constants/statusValues.js';
+import { PLAN_STATUS, ROLES } from '../constants/statusValues.js';
 
 async function findMyPlan(req) {
     const plan = await DegreePlan.findOne({ userId: req.user.id });
@@ -72,4 +73,68 @@ export async function submitMyPlan(req, res) {
     plan.currentVersion = nextVersion;
     await plan.save();
     res.status(201).json({ data: { plan, version } });
+}
+
+
+// Staff open any plan. A student can only open their own (403 for someone else's).
+async function findPlanForViewer(req) {
+    const plan = await DegreePlan.findById(req.params.id).populate('userId', 'name email');
+    if (!plan) throw ApiError.notFound('Degree plan not found');
+    if (req.user.role === ROLES.STUDENT && String(plan.userId._id) !== req.user.id) {
+        throw ApiError.forbidden();
+    }
+    return plan;
+}
+
+// GET /api/degree-plans?status=submitted   (advisor review list)
+export async function listPlans(req, res) {
+    const { status } = matchedData(req, { locations: ['query'] });
+    const filter = status ? { status } : {};
+    const items = await DegreePlan.find(filter).populate('userId', 'name email').sort({ updatedAt: -1 });
+    res.json({ data: items, total: items.length });
+}
+
+// GET /api/degree-plans/:id
+export async function getPlan(req, res) {
+    res.json({ data: await findPlanForViewer(req) });
+}
+
+// GET /api/degree-plans/:id/versions   (newest first)
+export async function listVersions(req, res) {
+    const plan = await findPlanForViewer(req);
+    const items = await PlanVersion.find({ planId: plan.id }).sort({ version: -1 });
+    res.json({ data: items, total: items.length });
+}
+
+// POST /api/degree-plans/:id/decision   { "decision": "approved" | "changes_requested", "comment": "..." }
+export async function decidePlan(req, res) {
+    const { decision, comment } = matchedData(req, { locations: ['body'] });
+    const plan = await DegreePlan.findById(req.params.id);
+    if (!plan) throw ApiError.notFound('Degree plan not found');
+    if (plan.status !== PLAN_STATUS.SUBMITTED) {
+        throw ApiError.conflict('Only a submitted plan can be approved or sent back');
+    }
+
+    const version = await PlanVersion.findOne({ planId: plan.id }).sort({ version: -1 });
+    const now = new Date();
+    version.decision = decision;
+    version.decidedAt = now;
+    version.decidedBy = req.user.id;
+    if (comment) version.comments.push({ authorId: req.user.id, text: comment, at: now });
+    await version.save();
+
+    plan.status = decision === 'approved' ? PLAN_STATUS.APPROVED : PLAN_STATUS.CHANGES_REQUESTED;
+    await plan.save();
+
+    // Tell the student, like the front end did before.
+    await Notification.create({
+        user: plan.userId,
+        title: decision === 'approved' ? 'Degree plan approved' : 'Degree plan changes requested',
+        body: comment || (decision === 'approved'
+            ? 'Your advisor approved your degree plan.'
+            : 'Your advisor requested changes to your degree plan.'),
+        link: '/student/plan',
+    });
+
+    res.json({ data: { plan, version } });
 }
