@@ -10,13 +10,12 @@ import { useData } from '../../hooks/useData';
 import { useDegreePlans } from '../../hooks/useDegreePlans';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
-import { ALERT_STATUS, AUTHORIZATION_STATUS, PUBLISH_STATUS, ROLES } from '../../data/statusValues';
+import { ALERT_STATUS, PUBLISH_STATUS, ROLES } from '../../data/statusValues';
 import { ANNOUNCEMENT_CATEGORIES } from '../../data/announcements';
 import {
     ISSUE_LABEL,
     ISSUE_TONE,
     countStudents,
-    authorizationSheet,
     capacitySheet,
     exceptionSheet,
     studentRecords,
@@ -98,17 +97,6 @@ export default function CoordinatorDashboardPage() {
                 return { value: countStudents(attention), note: `${attention.length} reasons` };
             },
         },
-        {
-            id: 'requests',
-            label: 'Pending authorizations',
-            tone: 'maroon',
-            to: '/coordinator/offerings?tab=requests',
-            action: 'Review requests',
-            compute: () => {
-                guard('requests');
-                return { value: list(data.courseAuthorizations).filter((r) => r.status === AUTHORIZATION_STATUS.PENDING).length };
-            },
-        },
     ];
 
     const attention = studentsNeedingAttention(data, undefined, plans);
@@ -128,7 +116,6 @@ export default function CoordinatorDashboardPage() {
     const downloads = [
         { name: 'Exception Report.xlsx', make: () => downloadXlsx(`Exception Report ${today}.xlsx`, { Exceptions: exceptionSheet(data) }) },
         { name: 'Advisor Capacity.xlsx', make: () => downloadXlsx(`Advisor Capacity ${today}.xlsx`, { Capacity: capacitySheet(data) }) },
-        { name: 'Course Authorizations.xlsx', make: () => downloadXlsx(`Course Authorizations ${today}.xlsx`, { Authorizations: authorizationSheet(data) }) },
     ];
 
     function download(file) {
@@ -203,7 +190,6 @@ export default function CoordinatorDashboardPage() {
                             <EditOnly>
                                 <Link className="btn" to="/coordinator/import">Import students (Excel)</Link>
                                 <Link className="btn btn--ghost" to="/coordinator/capacity">Manage advisor capacity</Link>
-                                <Link className="btn btn--ghost" to="/coordinator/offerings?tab=requests">Review authorization requests</Link>
                             </EditOnly>
                             <Button variant="ghost" onClick={() => download(downloads[0])}>Generate exception report</Button>
                         </div>
