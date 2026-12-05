@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import announcementsRoutes from './announcements.routes.js';
 import resourcesRoutes from './resources.routes.js';
 import importsRoutes from './imports.routes.js';
+import capacityOverridesRoutes from './capacityOverrides.routes.js';
 import authRoutes from './auth.routes.js';
 import usersRoutes from './users.routes.js';
 import auditEventsRoutes from './auditEvents.routes.js';
@@ -21,6 +22,7 @@ router.get('/health', (_req, res) => {
 router.use('/announcements', announcementsRoutes);
 router.use('/resources', resourcesRoutes);
 router.use('/imports', importsRoutes);
+router.use('/capacity-overrides', capacityOverridesRoutes);
 router.use('/auth', authRoutes);
 router.use('/users', usersRoutes);
 router.use('/audit-events', auditEventsRoutes);

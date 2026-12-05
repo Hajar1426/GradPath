@@ -9,6 +9,7 @@ import { connectDB } from '../config/db.js';
 import { Announcement } from '../models/Announcement.js';
 import { Resource } from '../models/Resource.js';
 import { ImportRecord } from '../models/ImportRecord.js';
+import { CapacityOverride } from '../models/CapacityOverride.js';
 
 const SEED_DIR = path.resolve(import.meta.dirname, '../../seed-data');
 
@@ -17,6 +18,7 @@ const SEEDS = [
     { model: Announcement, file: 'announcements.json' }, // Member 4
     { model: Resource, file: 'resources.json' }, // Member 4
     { model: ImportRecord, file: 'imports.json' }, // Member 4
+    { model: CapacityOverride, file: 'capacityOverrides.json' }, // Member 4
 ];
 
 try {
