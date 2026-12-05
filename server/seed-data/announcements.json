@@ -1,0 +1,55 @@
+[
+  {
+    "title": "Term 261 offerings published",
+    "category": "general",
+    "body": "The graduate course offerings for Term 261 are now published. Add the courses you intend to take to your plan, then continue in the university portal to register.",
+    "audience": [
+      "student",
+      "advisor"
+    ],
+    "status": "published",
+    "createdAt": "2026-11-01T09:30:00.000Z",
+    "publishedAt": "2026-11-01T10:00:00.000Z",
+    "updatedAt": "2026-11-01T10:00:00.000Z"
+  },
+  {
+    "title": "Annual progress reports open",
+    "category": "deadline",
+    "body": "Annual progress reports for 2026 are open. Students submit by 30 November. Advisors evaluate submitted reports by 15 December.",
+    "audience": [
+      "student",
+      "advisor"
+    ],
+    "status": "published",
+    "createdAt": "2026-10-20T08:00:00.000Z",
+    "publishedAt": "2026-10-20T08:00:00.000Z",
+    "updatedAt": "2026-10-20T08:00:00.000Z"
+  },
+  {
+    "title": "Advisor capacity review meeting",
+    "category": "meeting",
+    "body": "The department will review advisor capacity for next term on 25 November. Please send any capacity changes to the coordinator before then.",
+    "audience": [
+      "advisor",
+      "coordinator"
+    ],
+    "status": "draft",
+    "createdAt": "2026-11-10T12:00:00.000Z",
+    "publishedAt": null,
+    "updatedAt": "2026-11-10T12:00:00.000Z"
+  },
+  {
+    "title": "Updated credit transfer policy",
+    "category": "policy",
+    "body": "The rules for transferring graduate credits from other universities were updated. Read the new policy in Course Resources before you plan to transfer a course.",
+    "audience": [
+      "student",
+      "advisor",
+      "coordinator"
+    ],
+    "status": "published",
+    "createdAt": "2026-10-05T09:00:00.000Z",
+    "publishedAt": "2026-10-05T09:00:00.000Z",
+    "updatedAt": "2026-10-05T09:00:00.000Z"
+  }
+]
