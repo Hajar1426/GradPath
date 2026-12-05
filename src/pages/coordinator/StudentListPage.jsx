@@ -8,6 +8,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
 import EditOnly from '../../components/common/EditOnly';
 import { useData } from '../../hooks/useData';
+import { useServerRoster } from '../../hooks/useServerRoster';
 import { getStudyLoad, DEGREE_LABEL, STUDY_LOAD_LABEL } from '../../utils/studyRules';
 import { matchesSearch } from '../../utils/matchesSearch';
 import { DEGREE_OPTIONS, STUDY_LOAD_OPTIONS } from '../../utils/coordinatorHelpers';
@@ -29,6 +30,7 @@ const ADVISOR_OPTIONS = [
 
 export default function StudentListPage() {
     const { data } = useData();
+    useServerRoster(); // the approved student list from the server
     const [params] = useSearchParams();
     const roster = data.studentRoster ?? [];
     const [advisor, setAdvisor] = useState(params.get('advisor') === 'none' ? 'none' : 'all');

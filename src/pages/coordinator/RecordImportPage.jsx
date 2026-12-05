@@ -20,12 +20,14 @@ import {
     mapColumns,
     buildStudentPreview,
     buildOfferingPreview,
-    applyStudentImport,
+    rosterImportRows,
     offeringImportRows,
     summarize,
 } from '../../utils/importRules';
 import { importedBy } from '../../utils/coordinatorHelpers';
 import { saveImportRecord } from '../../api/imports';
+import { fetchRoster, importRoster } from '../../api/roster';
+import { useServerRoster } from '../../hooks/useServerRoster';
 import { useServerCollection } from '../../hooks/useServerCollection';
 import { fetchOfferings, importOfferings } from '../../api/offerings';
 
@@ -54,6 +56,7 @@ const MAX_SIZE = 5 * 1024 * 1024;
 
 export default function RecordImportPage() {
     const { data, updateCollection, replaceCollection } = useData();
+    useServerRoster(); // the approved student list from the server
     useServerCollection('imports', '/imports'); // the history from the server
     const { showToast } = useToast();
     const navigate = useNavigate();
@@ -115,9 +118,16 @@ export default function RecordImportPage() {
     async function confirmImport() {
         let notInSheet = 0;
         if (kind === 'students') {
-            const result = applyStudentImport(data.studentRoster ?? [], preview);
-            notInSheet = result.notInSheet;
-            updateCollection('studentRoster', () => result.list);
+            // Students are saved on the server (one request), then the list is loaded again.
+            try {
+                const result = await importRoster(rosterImportRows(preview));
+                notInSheet = result.notInSheet;
+                replaceCollection('studentRoster', await fetchRoster());
+            } catch (error) {
+                setConfirming(false);
+                showToast(`Could not save the students: ${error.message}`, 'error');
+                return;
+            }
         } else {
             // Offerings are saved on the server (one request), then the list is loaded again.
             try {
