@@ -61,7 +61,8 @@ export default function AdvisorDirectoryPage() {
     // Work out each advisor's slots and availability, then filter and sort.
     const rows = advisors
         .map((a) => {
-            const count = countAssigned(students, a.id);
+            // assignedCount comes from the server; the demo data counts data.students instead.
+            const count = a.assignedCount ?? countAssigned(students, a.id);
             return { ...a, count, availability: computeAvailability(a, count) };
         })
         .filter((a) => department === 'all' || a.department === department)

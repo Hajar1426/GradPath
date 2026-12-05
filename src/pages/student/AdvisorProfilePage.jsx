@@ -31,7 +31,7 @@ export default function AdvisorProfilePage() {
         );
     }
 
-    const count = countAssigned(students, advisor.id);
+    const count = advisor.assignedCount ?? countAssigned(students, advisor.id); // from the server, or the demo data
     const availability = computeAvailability(advisor, count);
     const isMyAdvisor = students.some((s) => s.userId === currentUser?.id && s.advisorId === advisor.id);
 

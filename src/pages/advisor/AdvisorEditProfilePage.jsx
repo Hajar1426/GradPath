@@ -9,6 +9,7 @@ import PageHeader from '../../components/layout/PageHeader';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
+import { saveAdvisorProfile } from '../../api/advising';
 
 const BIO_MAX = 600;
 // Course codes look like "ICS 512" or "SWE 586": 2 to 4 letters, a space, 3 digits.
@@ -54,6 +55,7 @@ export default function AdvisorEditProfilePage() {
     const advisor = (data.advisors ?? []).find((a) => a.userId === currentUser?.id);
     const [form, setForm] = useState(() => (advisor ? formFrom(advisor) : null));
     const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
 
     if (!advisor || !form) {
         return (
@@ -74,7 +76,7 @@ export default function AdvisorEditProfilePage() {
         setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault(); // stop the browser from reloading the page
         const found = validate(form);
         setErrors(found);
@@ -90,6 +92,21 @@ export default function AdvisorEditProfilePage() {
             officeHours: form.officeHours.trim(),
             bio: form.bio.trim(),
         };
+        // Save on the server first (when the profile came from the server), so the change is kept.
+        if (advisor.serverId) {
+            setSaving(true);
+            try {
+                await saveAdvisorProfile(advisor.serverId, cleaned);
+            } catch (error) {
+                // The server checks the fields again. Show its message on the field it names.
+                const fieldErrors = Object.fromEntries((error.details ?? []).map((d) => [d.field.split(/[.[]/)[0], d.message]));
+                setErrors(fieldErrors);
+                showToast(error.message || 'Could not save your profile. Please try again.', 'error');
+                return;
+            } finally {
+                setSaving(false);
+            }
+        }
         // Replace only this advisor in the list. Every other field (id, email, coordinatorOverride...) is kept.
         updateCollection('advisors', (list) => list.map((a) => (a.id === advisor.id ? { ...a, ...cleaned } : a)));
         showToast('Profile saved. Students now see your changes.');
@@ -159,7 +176,7 @@ export default function AdvisorEditProfilePage() {
 
                 <div className="form-actions">
                     <Button variant="ghost" onClick={handleDiscard} disabled={!changed}>Discard changes</Button>
-                    <Button type="submit" disabled={!changed}>Save changes</Button>
+                    <Button type="submit" disabled={!changed || saving}>{saving ? 'Saving…' : 'Save changes'}</Button>
                 </div>
             </form>
         </main>
