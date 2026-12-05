@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { connectDB } from '../config/db.js';
-import { ACCOUNT_STATUS, ROLES } from '../constants/statusValues.js';
+import { ACCOUNT_STATUS, DEGREE, ROLES } from '../constants/statusValues.js';
+import { RosterEntry } from '../models/RosterEntry.js';
 import { User } from '../models/User.js';
 
 // Puts the demo accounts from src/data/users.js into MongoDB. Run it with: npm run seed
@@ -29,6 +30,24 @@ const DEMO_USERS = [
     { name: 'Lina Haddad', email: 'lina.haddad@kfupm.edu.sa', password: 'demo1234', role: ROLES.STUDENT, status: ACCOUNT_STATUS.ACTIVE },
 ];
 
+// The approved student list from src/data/roster.js. hasAccount is true for students who already have a demo account.
+const ROSTER = [
+    { studentNumber: '202011111', name: 'Sara Alharbi', email: 'student@kfupm.edu.sa', degree: DEGREE.PHD, nationality: 'Saudi Arabia', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202122222', name: 'Omar Alqahtani', email: 'omar.alqahtani@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Saudi Arabia', studyLoadOverride: '', hasAccount: false },
+    { studentNumber: '202233333', name: 'Aisha Khan', email: 'aisha.khan@kfupm.edu.sa', degree: DEGREE.PHD, nationality: 'Pakistan', studyLoadOverride: '', hasAccount: false },
+    { studentNumber: '202344444', name: 'Li Wei', email: 'li.wei@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'China', studyLoadOverride: '', hasAccount: false },
+    { studentNumber: '202355512', name: 'Faris Alghamdi', email: 'faris.alghamdi@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Egypt', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202244421', name: 'Noura Alshehri', email: 'noura.alshehri@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Saudi Arabia', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202366631', name: 'Ahmed Khan', email: 'ahmed.khan@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Pakistan', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202133345', name: 'Rana Alghamdi', email: 'rana.alghamdi@kfupm.edu.sa', degree: DEGREE.PHD, nationality: 'Saudi Arabia', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202377712', name: 'Yousef Alharthi', email: 'yousef.alharthi@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Saudi Arabia', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202288854', name: 'Mariam Hassan', email: 'mariam.hassan@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Sudan', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202399913', name: 'Khalid Alotaibi', email: 'khalid.alotaibi@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Saudi Arabia', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202111176', name: 'Huda Rahman', email: 'huda.rahman@kfupm.edu.sa', degree: DEGREE.PHD, nationality: 'India', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202322287', name: 'Abdullah Alqahtani', email: 'abdullah.alqahtani@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Saudi Arabia', studyLoadOverride: '', hasAccount: true },
+    { studentNumber: '202344490', name: 'Lina Haddad', email: 'lina.haddad@kfupm.edu.sa', degree: DEGREE.MS, nationality: 'Jordan', studyLoadOverride: '', hasAccount: true },
+];
+
 if (env.isProduction) {
     console.error('Refusing to seed demo accounts in production.');
     process.exit(1);
@@ -42,5 +61,8 @@ for (const { password, ...account } of DEMO_USERS) {
         { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true },
     );
 }
-console.log(`Seeded ${DEMO_USERS.length} demo accounts.`);
+for (const row of ROSTER) {
+    await RosterEntry.findOneAndUpdate({ email: row.email }, row, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true });
+}
+console.log(`Seeded ${DEMO_USERS.length} demo accounts and ${ROSTER.length} roster rows.`);
 await mongoose.disconnect();

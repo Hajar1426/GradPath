@@ -1,8 +1,17 @@
 import { matchedData } from 'express-validator';
-import { ACCOUNT_STATUS } from '../constants/statusValues.js';
+import { ACCOUNT_STATUS, ROLES } from '../constants/statusValues.js';
+import { env } from '../config/env.js';
+import { RosterEntry } from '../models/RosterEntry.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
+import { generateCode } from '../utils/codes.js';
 import { signToken } from '../utils/token.js';
+
+const RESET_LINK_MINUTES = 60;
+
+// No real email is sent in this prototype. Outside production the API returns the code in the
+// response, so the front end can show the "Open email (demo)" button. In production it never does.
+const demoOnly = (key, value) => (env.isProduction ? {} : { [key]: value });
 
 // POST /api/auth/login   body: { email, password }
 export async function login(req, res) {
@@ -29,4 +38,104 @@ export async function login(req, res) {
 // GET /api/auth/me   header: Authorization: Bearer <token>
 export function me(req, res) {
     res.json({ data: req.user });
+}
+
+// POST /api/auth/sign-up   body: { email, password, confirm }
+// Only students on the approved list (the roster) can sign up. The account starts as "pending".
+export async function signUp(req, res) {
+    const { email, password } = matchedData(req, { locations: ['body'] });
+    const address = email.toLowerCase();
+
+    const row = await RosterEntry.findOne({ email: address });
+    if (!row) {
+        throw ApiError.badRequest('Some fields are not valid', [
+            { field: 'email', message: 'We could not find this email in the approved student list. Contact the coordinator.' },
+        ]);
+    }
+    if (row.hasAccount || (await User.exists({ email: address }))) {
+        throw ApiError.conflict('An account with this email already exists.');
+    }
+
+    const activationCode = generateCode();
+    await User.create({
+        name: row.name,
+        email: address,
+        passwordHash: await User.hashPassword(password),
+        role: ROLES.STUDENT,
+        status: ACCOUNT_STATUS.PENDING,
+        activationCode,
+    });
+    row.hasAccount = true;
+    await row.save();
+
+    // TODO (audit events): "account_created".
+    res.status(201).json({
+        data: { name: row.name, email: address, message: 'Check your email for the activation link.', ...demoOnly('activationCode', activationCode) },
+    });
+}
+
+// Finds the pending account that owns an activation code, or stops with 404.
+async function findPendingByCode(code) {
+    const user = await User.findOne({ activationCode: code }).select('+activationCode');
+    if (!user) throw ApiError.notFound('This activation link is not valid, or it was already used.');
+    return user;
+}
+
+// GET /api/auth/activate/:code   lets the page show "Hello <name>" before the student clicks Activate
+export async function checkActivation(req, res) {
+    const user = await findPendingByCode(matchedData(req).code);
+    res.json({ data: { name: user.name, email: user.email } });
+}
+
+// POST /api/auth/activate/:code
+export async function activate(req, res) {
+    const user = await findPendingByCode(matchedData(req).code);
+    user.status = ACCOUNT_STATUS.ACTIVE;
+    user.activationCode = null; // a link works only once
+    await user.save();
+    // TODO (audit events): "account_activated".
+    res.json({ data: { message: 'Account activated. You can sign in now.' } });
+}
+
+// POST /api/auth/forgot-password   body: { email }
+// Always gives the same answer, so nobody can find out which emails have accounts.
+export async function forgotPassword(req, res) {
+    const { email } = matchedData(req, { locations: ['body'] });
+    const user = await User.findOne({ email: email.toLowerCase(), status: ACCOUNT_STATUS.ACTIVE });
+
+    let resetCode;
+    if (user) {
+        resetCode = generateCode();
+        user.resetCode = resetCode;
+        user.resetExpiresAt = new Date(Date.now() + RESET_LINK_MINUTES * 60 * 1000);
+        await user.save();
+    }
+    res.json({
+        data: { message: 'If an active account exists for this email, we sent a link to reset the password.', ...(resetCode ? demoOnly('resetCode', resetCode) : {}) },
+    });
+}
+
+// Finds the account that owns a reset code that has not expired, or stops with 404.
+async function findByResetCode(code) {
+    const user = await User.findOne({ resetCode: code, resetExpiresAt: { $gt: new Date() } }).select('+resetCode +resetExpiresAt');
+    if (!user) throw ApiError.notFound('The reset link was already used or has expired.');
+    return user;
+}
+
+// GET /api/auth/reset-password/:code   lets the page know the link is still good
+export async function checkReset(req, res) {
+    await findByResetCode(matchedData(req).code);
+    res.json({ data: { valid: true } });
+}
+
+// POST /api/auth/reset-password/:code   body: { password, confirm }
+export async function resetPassword(req, res) {
+    const { code, password } = matchedData(req);
+    const user = await findByResetCode(code);
+    user.passwordHash = await User.hashPassword(password);
+    user.resetCode = null; // a link works only once
+    user.resetExpiresAt = null;
+    await user.save();
+    // TODO (audit events + notifications): "password_reset" and a "Password changed" notification.
+    res.json({ data: { message: 'Password updated. Sign in with your new password.' } });
 }
