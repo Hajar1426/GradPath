@@ -124,7 +124,7 @@ export default function AnnouncementEditorPage() {
         if (!check()) return;
         try {
             const reached = await publishAnnouncement(store, record(), currentUser, isNew);
-            showToast(`Published. ${reached} people were notified.`);
+            showToast(reached ? `Published. ${reached} people were notified.` : 'Published.');
             navigate('/coordinator/announcements');
         } catch (error) {
             showToast(`Could not publish: ${error.message}`, 'error');
