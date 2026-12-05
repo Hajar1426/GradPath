@@ -593,13 +593,13 @@ With the API running, the same flow is `POST /api/auth/sign-up`, then `POST /api
 
 ## What is real and what is simulated
 
-Accounts, the approved student list, the audit log, notifications, the security setting, announcements and resources are stored in the MongoDB database through the API. Some parts are simulated on purpose or are not connected yet:
+Accounts, the approved student list, the audit log, notifications, the security setting, announcements, resources, the course catalog, course offerings and degree plans (with their versions and advisor decisions) are stored in the MongoDB database through the API. Some parts are simulated on purpose or are not connected yet:
 
-- **Other pages still save in the browser.** Course offerings, plans, annual reports, advisor pages and the coordinator's roster pages use the browser's local storage (`gradpath:data`) and are not connected to the API yet. Use **Settings → Reset demo data** to start them again.
+- **Other pages still save in the browser.** Annual reports, advisor pages and the coordinator's roster pages use the browser's local storage (`gradpath:data`) and are not connected to the API yet. Use **Settings → Reset demo data** to start them again.
 - **No real emails.** Activation, password reset and notification emails are shown on screen as "Open … (demo)" links, because the project has no email service (`DEMO_LINKS=true` on the live site). This means anyone who knows an account's email can reset its password, so a real deployment must switch it off and send the links by email.
 - **Passwords are hashed.** The API stores only bcrypt hashes and sends a signed token (JWT) with each request.
 - **Sign-in is simulated.** The real system is expected to use the university's single sign-on (SSO). The prototype uses email and password.
-- **Notifications from other pages stay local.** Notifications created by the plan, report and announcement pages are saved in the browser; account notifications come from the database.
+- **Notifications from other pages stay local.** Notifications created by the report and announcement pages are saved in the browser; account notifications come from the database.
 - **Planning only, no registration.** GradPath never registers anyone for a course. Students use *Add to Plan*, and *Continue in University Portal* sends them to the university's portal, which stays the official place to register and to request and decide course authorizations.
 - **Advisor requests are out of scope.** A student contacts an advisor with the *Email advisor* button, which opens their email app.
 
@@ -608,11 +608,13 @@ Accounts, the approved student list, the audit log, notifications, the security 
 | Limitation | Why | What a real system would do |
 | --- | --- | --- |
 | Activation and reset links are shown on the page (`DEMO_LINKS=true`). Anyone who knows an account's email can reset its password. | The project has no email service, and free Render services cannot send email over SMTP. | Send the links by email and turn `DEMO_LINKS` off. |
-| Course offerings, plans, advisor pages and the coordinator's student list and import pages still read the browser's saved data. | Only accounts, the approved list, the audit log, notifications, settings, announcements and resources are connected to the API so far. | Connect every page to the API. |
-| Notifications created by the plan, report and announcement pages stay in the browser. | Those pages create them with the local `addNotification` call. | Create them in the API with `notify()`. |
+| Course offerings, advisor pages and the coordinator's student list and import pages still read the browser's saved data. | Only accounts, the approved list, the audit log, notifications, settings, announcements and resources are connected to the API so far. | Connect every page to the API. |
+| Notifications created by the report and announcement pages. | Those pages create them with the local `addNotification` call. | Create them in the API with `notify()`. |
 | The student list shown to the coordinator can differ from the database. | The page uses browser data. The database is the true list (`GET /api/roster`). | Read the list from the API. |
 | The first page after a pause takes about a minute. | The free Render plan sleeps when idle. | Use a paid plan. |
 | Sign-in uses email and password. | Single sign-on needs university systems. | Use KFUPM SSO. |
+| The API returns every degree plan to every advisor; the plan review page shows only the advisor's own advisees. | Which advisor each student has is not checked by `GET /api/degree-plans` yet. | Filter the plan list and the decision route by the advisor's students on the server. |
+| Program rules (core courses, electives, credits) are checked in the browser before a plan is submitted; the API checks only course codes, terms and duplicates. | The rules are in `src/utils/validateProgramRequirements.js`, which the server does not use yet. | Run the same rules on the server before accepting a submission. |
 
 ## Rules built into the prototype
 
@@ -1006,5 +1008,5 @@ curl http://localhost:5001/api/students -H "Authorization: Bearer <advisor token
 |------------------|-----------------------------------------------------------------------------------------------------------|
 | Hajar Alboali    | Foundation, shared interface, common pages, sign-in, settings, notifications and the administrator portal |
 | Leen AlHelal     | Advisor profiles, advisor directory, advisor portal, annual reports and warning alerts                    |
-| Zainab Aljarrash | Course offerings, degree plan builder, milestones and advisor plan review                                 |
+| Zainab Aljarrash | Course catalog, degree plan builder, plan versions and advisor plan review (milestones out of scope)                                 |
 | Maha AlSubaie    | Coordinator portal, capacity, Excel import, statistics, announcements and resources |
