@@ -146,7 +146,7 @@ export function buildExceptions(data, filters = {}, now = Date.now()) {
         arr(data.courseAuthorizations)
         .filter(termOk)
         .filter((r) => r.status === AUTHORIZATION_STATUS.PENDING && now - new Date(r.requestedAt).getTime() > 3 * DAY)
-        .forEach((r) => out.push({ id: `auth-${r.id}`, area: 'Authorizations', item: `${r.courseCode} (${nameOfUser(data, r.studentId)})`, detail: `Pending since ${formatDate(r.requestedAt)}` }));
+        .forEach((r) => out.push({ id: `auth-${r.id}`, area: 'Authorizations', item: `${r.courseCode} (${r.studentName ?? nameOfUser(data, r.studentId)})`, detail: `Pending since ${formatDate(r.requestedAt)}` }));
     arr(data.offerings)
         .filter(termOk)
         .filter((o) => o.status === PUBLISH_STATUS.PUBLISHED && Number(o.seats) === 0)
@@ -170,7 +170,7 @@ export function authorizationSheet(data) {
     return [
         ['Student', 'Course', 'Term', 'Reason', 'Status', 'Requested', 'Decided', 'Note'],
         ...arr(data.courseAuthorizations).map((r) => [
-            nameOfUser(data, r.studentId), r.courseCode, r.term, r.reason, r.status,
+            r.studentName ?? nameOfUser(data, r.studentId), r.courseCode, r.term, r.reason, r.status,
             formatDate(r.requestedAt), r.decidedAt ? formatDate(r.decidedAt) : '', r.note ?? '',
         ]),
     ];

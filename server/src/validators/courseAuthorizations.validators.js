@@ -1,4 +1,4 @@
-import { body, query } from 'express-validator';
+import { body, param, query } from 'express-validator';
 import { AUTHORIZATION_STATUS } from '../constants/statusValues.js';
 import { COURSE_CODE_PATTERN, TERM_PATTERN, normalizeCourseCode } from '../constants/offerings.js';
 
@@ -18,4 +18,20 @@ export const createRules = [
 // GET /api/course-authorizations?status=pending
 export const listRules = [
     query('status').optional().isIn(statuses).withMessage(`status must be one of: ${statuses.join(', ')}`),
+];
+// PATCH /api/course-authorizations/:id/decision   { "decision": "approved" | "rejected", "note": "..." }
+// A rejection needs a note, so the student knows why. An approval note is optional.
+export const decisionRules = [
+    param('id').isMongoId().withMessage('Invalid request id'),
+    body('decision').isIn([AUTHORIZATION_STATUS.APPROVED, AUTHORIZATION_STATUS.REJECTED])
+        .withMessage('decision must be approved or rejected'),
+    body('note').optional({ values: 'null' })
+        .isString().withMessage('Note must be text').bail()
+        .trim().isLength({ max: 500 }).withMessage('Note is too long (500 max)'),
+    body('note').custom((note, { req }) => {
+        if (req.body.decision === AUTHORIZATION_STATUS.REJECTED && !String(note ?? '').trim()) {
+            throw new Error('Write a reason for the rejection');
+        }
+        return true;
+    }),
 ];

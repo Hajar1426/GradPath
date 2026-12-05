@@ -376,6 +376,44 @@ Deleting an offering that is not archived (409):
 
 </details>
 
+#### Course authorization requests
+
+A student asks to be authorized for a course (for example a full section or a course from another area); the coordinator approves or rejects it. A decision only records approval or rejection: it never registers the student or changes a seat, and the student still registers in the university portal.
+
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| POST | `/api/course-authorizations` | Student | `courseCode`* (in the catalog), `term`* (3 digits), `reason`* (10 to 500 characters) | 201, a `pending` request |
+| GET | `/api/course-authorizations/mine` | Student | | 200, own requests, newest first |
+| GET | `/api/course-authorizations` | Coordinator, dean, chairperson | query: `status` (pending, approved, rejected) | 200, newest first, with the student's `name` and `email` |
+| PATCH | `/api/course-authorizations/:id/decision` | Coordinator | `decision`* (approved, rejected), `note` (required to reject, 500 max) | 200 |
+
+`*` required. A student can have only one pending request for the same course and term (409). A request is decided once: deciding it again gives 409. The server sets `decidedAt` and `decidedBy` (the signed-in coordinator), sends the student a notification, and writes an `authorization_approved` or `authorization_rejected` audit line. The Requests tab on Courses & Schedule, the Pending card and the exception report read the requests from here.
+
+<details>
+<summary>Examples</summary>
+
+Reject a request:
+
+```
+curl -X PATCH http://localhost:5001/api/course-authorizations/<id>/decision \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
+  -d '{"decision":"rejected","note":"The section is full this term."}'
+```
+
+Rejecting without a note (400):
+
+```json
+{ "error": { "message": "Some fields are not valid", "details": [{ "field": "note", "message": "Write a reason for the rejection" }] } }
+```
+
+Deciding the same request again (409):
+
+```json
+{ "error": { "message": "This request was already rejected" } }
+```
+
+</details>
+
 #### Authentication
 
 | Method | Route | Who | Body | Success |
