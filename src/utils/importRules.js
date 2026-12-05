@@ -1,4 +1,4 @@
-import { IMPORT_ROW_STATUS, PUBLISH_STATUS } from '../data/statusValues';
+import { IMPORT_ROW_STATUS } from '../data/statusValues';
 import { normalizeDegree, normalizeStudyLoad } from './studyRules';
 import { getEmailError } from './emailRules';
 
@@ -149,22 +149,53 @@ function offeringKey(v) {
     return `${v.courseCode}|${v.term}|${v.section || '01'}`;
 }
 
-function checkOffering(values) {
+const OFFERING_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
+const MAX_SEATS = 200;
+
+// "Tue, Sun" -> "Sun Tue". Returns null if a day is unknown. Same rule as the server.
+function normalizeDays(value) {
+    const chosen = String(value ?? '').split(/[\s,]+/).filter(Boolean).map((d) => d.charAt(0).toUpperCase() + d.slice(1, 3).toLowerCase());
+    if (chosen.some((d) => !OFFERING_DAYS.includes(d))) return null;
+    return OFFERING_DAYS.filter((d) => chosen.includes(d)).join(' ');
+}
+
+// The same checks as the server (server/src/validators/offerings.validators.js),
+// so a row the preview accepts is never refused when it is saved.
+function checkOffering(values, rawDays) {
     const problems = [];
     if (!COURSE_CODE_PATTERN.test(values.courseCode)) problems.push(`Course code "${values.courseCode || 'empty'}" should look like ICS 553`);
+    if (!values.title) problems.push('Title is missing, and this course is not in the course catalog');
     if (!TERM_PATTERN.test(values.term)) problems.push(`Term "${values.term || 'empty'}" should be 3 digits, like 261`);
-    if (values.time && !checkTime(values.time)) problems.push(`Time "${values.time}" should look like 08:00-09:15`);
-    if (values.seats !== '' && values.seats !== undefined && !/^\d+$/.test(values.seats)) problems.push('Seats must be a whole number');
+    if (!['A', 'B', 'C', 'D'].includes(values.area)) problems.push(`Area "${values.area}" should be A, B, C or D`);
+    if (!/^\d{2}$/.test(values.section)) problems.push(`Section "${values.section}" should be a number, like 01`);
+    if (values.days === null) problems.push(`Days "${rawDays}" can only be Sun, Mon, Tue, Wed, Thu`);
+    if (values.time && !checkTime(values.time)) problems.push(`Time "${values.time}" should look like 08:00-09:15, with the end after the start`);
+    if (values.days && !values.time) problems.push('Days are set but the time is missing');
+    if (values.time && values.days === '') problems.push('Time is set but the days are missing');
+    if (values.seats !== '' && values.seats !== undefined && (!/^\d+$/.test(values.seats) || Number(values.seats) > MAX_SEATS)) {
+        problems.push(`Seats must be a whole number from 0 to ${MAX_SEATS}`);
+    }
     return problems;
 }
 
-export function buildOfferingPreview(rows, fieldMap, offerings) {
+// courses: the course catalog. A blank title or area in the sheet is taken from it.
+export function buildOfferingPreview(rows, fieldMap, offerings, courses = []) {
     const seen = new Set();
     const existing = new Set(offerings.map((o) => offeringKey(o)));
+    const catalog = new Map(courses.map((c) => [c.code, c]));
     return rows.map((row, index) => {
         const raw = pick(row, fieldMap);
-        const values = { ...raw, courseCode: normalizeCourseCode(raw.courseCode), section: raw.section || '01' };
-        const problems = checkOffering(values);
+        const courseCode = normalizeCourseCode(raw.courseCode);
+        const course = catalog.get(courseCode);
+        const values = {
+            ...raw,
+            courseCode,
+            title: raw.title || course?.title || '',
+            area: (raw.area || course?.area || 'A').toUpperCase(),
+            section: (raw.section || '01').padStart(2, '0'),
+            days: raw.days ? normalizeDays(raw.days) : '',
+        };
+        const problems = checkOffering(values, raw.days);
         const key = offeringKey(values);
         let status;
         if (problems.length) status = IMPORT_ROW_STATUS.INVALID;
@@ -182,31 +213,22 @@ export function buildOfferingPreview(rows, fieldMap, offerings) {
     });
 }
 
-export function applyOfferingImport(offerings, preview) {
-    const usable = preview.filter((p) => p.status === IMPORT_ROW_STATUS.NEW || p.status === IMPORT_ROW_STATUS.UPDATED);
-    const byKey = new Map(usable.map((p) => [p.key, p.values]));
-    const now = new Date().toISOString();
-    const toFields = (v) => ({
-        courseCode: v.courseCode,
-        title: v.title ?? '',
-        area: ['A', 'B', 'C', 'D'].includes((v.area ?? '').toUpperCase()) ? v.area.toUpperCase() : 'A',
-        term: v.term,
-        section: v.section,
-        instructor: v.instructor ?? '',
-        days: v.days ?? '',
-        time: v.time ?? '',
-        seats: v.seats === '' || v.seats === undefined ? 0 : Number(v.seats),
-        updatedAt: now,
-    });
-    const updated = offerings.map((o) => {
-        const values = byKey.get(offeringKey(o));
-        if (!values) return o;
-        byKey.delete(offeringKey(o));
-        return { ...o, ...toFields(values) }; // keeps its status
-    });
-    const stamp = Date.now();
-    const added = [...byKey.values()].map((v, i) => ({ id: `off-${stamp}-${i}`, ...toFields(v), status: PUBLISH_STATUS.DRAFT }));
-    return { list: [...updated, ...added], notInSheet: 0 };
+// The rows the server saves: new and updated ones only (not invalid or duplicate).
+// POST /api/offerings/import saves new ones as drafts and keeps the status of updated ones.
+export function offeringImportRows(preview) {
+    return preview
+        .filter((p) => p.status === IMPORT_ROW_STATUS.NEW || p.status === IMPORT_ROW_STATUS.UPDATED)
+        .map(({ values: v }) => ({
+            courseCode: v.courseCode,
+            title: v.title,
+            area: v.area,
+            term: v.term,
+            section: v.section,
+            instructor: v.instructor ?? '',
+            days: v.days ?? '',
+            time: v.time ?? '',
+            seats: v.seats === '' || v.seats === undefined ? 0 : Number(v.seats),
+        }));
 }
 
 export function summarize(preview) {

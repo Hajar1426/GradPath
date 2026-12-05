@@ -22,10 +22,11 @@ import {
     buildStudentPreview,
     buildOfferingPreview,
     applyStudentImport,
-    applyOfferingImport,
+    offeringImportRows,
     summarize,
 } from '../../utils/importRules';
 import { newId, nameOfUser } from '../../utils/coordinatorHelpers';
+import { fetchOfferings, importOfferings } from '../../api/offerings';
 
 const PREVIEW_FIELDS = {
     students: [
@@ -52,7 +53,7 @@ const MAX_SIZE = 5 * 1024 * 1024;
 
 export default function RecordImportPage() {
     const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent } = useData();
+    const { data, updateCollection, replaceCollection, addAuditEvent } = useData();
     const { showToast } = useToast();
     const navigate = useNavigate();
     const [kind, setKind] = useState('students');
@@ -101,7 +102,7 @@ export default function RecordImportPage() {
             const built =
                 kind === 'students'
                     ? buildStudentPreview(rows, fieldMap, data.studentRoster ?? [])
-                    : buildOfferingPreview(rows, fieldMap, data.offerings ?? []);
+                    : buildOfferingPreview(rows, fieldMap, data.offerings ?? [], data.courses ?? []);
             setPreview(built);
             setStep('preview');
         } catch (err) {
@@ -110,15 +111,22 @@ export default function RecordImportPage() {
         }
     }
 
-    function confirmImport() {
+    async function confirmImport() {
         let notInSheet = 0;
         if (kind === 'students') {
             const result = applyStudentImport(data.studentRoster ?? [], preview);
             notInSheet = result.notInSheet;
             updateCollection('studentRoster', () => result.list);
         } else {
-            const result = applyOfferingImport(data.offerings ?? [], preview);
-            updateCollection('offerings', () => result.list);
+            // Offerings are saved on the server (one request), then the list is loaded again.
+            try {
+                await importOfferings(offeringImportRows(preview));
+                replaceCollection('offerings', await fetchOfferings());
+            } catch (error) {
+                setConfirming(false);
+                showToast(`Could not save the offerings: ${error.message}`, 'error');
+                return;
+            }
         }
         const id = newId('imp');
         const issues = preview
@@ -128,12 +136,15 @@ export default function RecordImportPage() {
             { id, fileName, kind, at: new Date().toISOString(), by: currentUser.id, summary, notInSheet, issues },
             ...list,
         ]);
-        addAuditEvent({
-            userId: null,
-            actorId: currentUser.id,
-            action: kind === 'students' ? 'student_list_imported' : 'offerings_imported',
-            detail: `${fileName}: ${summary.new} new, ${summary.updated} updated`,
-        });
+        // The server writes the audit line for offerings itself.
+        if (kind === 'students') {
+            addAuditEvent({
+                userId: null,
+                actorId: currentUser.id,
+                action: 'student_list_imported',
+                detail: `${fileName}: ${summary.new} new, ${summary.updated} updated`,
+            });
+        }
         setConfirming(false);
         showToast(`Import finished: ${usable} rows saved.`);
         navigate(`/coordinator/import/result?id=${id}`);

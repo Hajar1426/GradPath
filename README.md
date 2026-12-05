@@ -261,17 +261,18 @@ Missing reason (400):
 
 #### Course offerings
 
-The sections the coordinator opens each term. Students only see `published` ones. `title` and `area` are stored on the offering for now; they can come from the course catalog once that API exists.
+The sections the coordinator opens each term. Students only see `published` ones. `title` and `area` are stored on each offering; the import fills them from the course catalog when the sheet leaves them blank.
 
-| Method | Route | Body / query | Success |
-| --- | --- | --- | --- |
-| GET | `/api/offerings` | query: `term` (`261`), `status` (draft, published, archived), `area` (A, B, C, D), `courseCode` (`ICS 553`), `search` (course code, title or instructor) | 200, newest term first, then by course and section |
-| GET | `/api/offerings/:id` | | 200 |
-| POST | `/api/offerings` | `courseCode`* (`ICS 553`), `title`*, `term`* (3 digits), `section` (default `01`), `area` (default `A`), `instructor`, `days` (`Sun Tue`; Sun to Thu), `time` (`08:00-09:15`), `seats` (0 to 200), `status` | 201 |
-| PATCH | `/api/offerings/:id` | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}`, restore with `{"status":"draft"}` | 200 |
-| DELETE | `/api/offerings/:id` | only an archived offering, otherwise 409 | 204 |
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/offerings` | Signed in | query: `term` (`261`), `status` (draft, published, archived), `area` (A, B, C, D), `courseCode` (`ICS 553`), `search` (course code, title or instructor) | 200, newest term first, then by course and section |
+| GET | `/api/offerings/:id` | Signed in | | 200 |
+| POST | `/api/offerings` | Coordinator | `courseCode`* (`ICS 553`), `title`*, `term`* (3 digits), `section` (default `01`), `area` (default `A`), `instructor`, `days` (`Sun Tue`; Sun to Thu), `time` (`08:00-09:15`), `seats` (0 to 200), `status` | 201 |
+| POST | `/api/offerings/import` | Coordinator | `rows`* (1 to 500), each with the POST fields except `status` | 200, `{ added, updated }` |
+| PATCH | `/api/offerings/:id` | Coordinator | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}`, restore with `{"status":"draft"}` | 200 |
+| DELETE | `/api/offerings/:id` | Coordinator | only an archived offering, otherwise 409 | 204 |
 
-`*` required. A new offering starts as `draft`. The same `courseCode` + `term` + `section` can exist only once (409). `days` and `time` are set together or left empty together. The server tidies the input: `ics553` is saved as `ICS 553`, section `1` as `01`, and `Tue Sun` as `Sun Tue`. `publishedAt` is set the first time the status becomes `published`. Every change is written to the audit log (`offering_created`, `offering_updated`, `offering_published`, `offering_archived`, `offering_deleted`).
+`*` required. A new offering starts as `draft`. The same `courseCode` + `term` + `section` can exist only once (409). `days` and `time` are set together or left empty together. The server tidies the input: `ics553` is saved as `ICS 553`, section `1` as `01`, and `Tue Sun` as `Sun Tue`. `publishedAt` is set the first time the status becomes `published`. An import matches rows by course + term + section: new rows become drafts, existing offerings get the new values and keep their status, and a row repeated in the file is refused (400). Every change is written to the audit log (`offering_created`, `offering_updated`, `offering_published`, `offering_archived`, `offering_deleted`, `offerings_imported`). The dean and chairperson can read but get 403 on changes.
 
 <details>
 <summary>Examples</summary>
@@ -279,14 +280,14 @@ The sections the coordinator opens each term. Students only see `published` ones
 List the published offerings of term 261:
 
 ```
-curl "http://localhost:5001/api/offerings?term=261&status=published"
+curl "http://localhost:5001/api/offerings?term=261&status=published" -H "Authorization: Bearer <token>"
 ```
 
 Create:
 
 ```
 curl -X POST http://localhost:5001/api/offerings \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
   -d '{"courseCode":"ics 554","title":"Deep Learning","term":"262","section":"1","area":"A","instructor":"Dr. Yahya Osais","days":"Tue Sun","time":"11:00-12:15","seats":25}'
 ```
 
@@ -325,6 +326,18 @@ Invalid fields (400):
     ]
   }
 }
+```
+
+Import two rows from a sheet:
+
+```
+curl -X POST http://localhost:5001/api/offerings/import \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
+  -d '{"rows":[{"courseCode":"ICS 553","title":"Advanced Machine Learning","term":"262","section":"01","days":"Sun Tue","time":"08:00-09:15","seats":30},{"courseCode":"SWE 541","title":"Software Testing","term":"262"}]}'
+```
+
+```json
+{ "data": { "added": 2, "updated": 0 } }
 ```
 
 Same course, term and section again (409):

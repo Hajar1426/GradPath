@@ -10,13 +10,12 @@ import EmptyState from '../../components/common/EmptyState';
 import ConfirmationDialog from '../../components/common/ConfirmationDialog';
 import OfferingWarnings from '../../components/coordinator/OfferingWarnings';
 import { getOfferingWarnings } from '../../utils/offeringWarnings';
-import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
 import { PUBLISH_STATUS } from '../../data/statusValues';
 import { COURSE_CODE_PATTERN, TERM_PATTERN, normalizeCourseCode } from '../../utils/importRules';
-import { newId } from '../../utils/coordinatorHelpers';
+import { saveOffering } from '../../api/offerings';
 import { formatDateTime } from '../../utils/formatDate';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
@@ -26,6 +25,9 @@ function toForm(offering) {
     const [start = '', end = ''] = (offering.time ?? '').split('-');
     return { ...EMPTY, ...offering, seats: String(offering.seats ?? ''), start, end };
 }
+
+// The server's field names -> the form field that shows the message.
+const SERVER_FIELD = { courseCode: 'courseCode', title: 'title', term: 'term', section: 'section', seats: 'seats', time: 'time', days: 'time', '': 'time' };
 
 function validate(form) {
     const errors = {};
@@ -43,8 +45,7 @@ function validate(form) {
 export default function OfferingEditorPage() {
     const { id } = useParams();
     const isNew = id === 'new';
-    const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent } = useData();
+    const { data, updateCollection } = useData();
     const { showToast } = useToast();
     const readOnly = useReadOnly();
     const navigate = useNavigate();
@@ -53,6 +54,7 @@ export default function OfferingEditorPage() {
     const [form, setForm] = useState(() => (existing ? toForm(existing) : { ...EMPTY, start: '', end: '' }));
     const [errors, setErrors] = useState({});
     const [confirmPublish, setConfirmPublish] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     if (!isNew && !existing) {
         return (
@@ -94,24 +96,36 @@ export default function OfferingEditorPage() {
         setField('days', DAYS.filter((d) => next.includes(d)).join(' '));
     }
 
-    function save(status) {
+    async function save(status) {
+        setConfirmPublish(false);
         const found = validate(form);
         setErrors(found);
         if (Object.keys(found).length) {
-            setConfirmPublish(false);
             showToast('Fix the highlighted fields first.', 'error');
             return;
         }
-        const record = { ...draft, id: existing?.id ?? newId('off'), status, updatedAt: new Date().toISOString() };
-        updateCollection('offerings', (list) => (existing ? list.map((o) => (o.id === existing.id ? record : o)) : [...list, record]));
-        addAuditEvent({
-            userId: null,
-            actorId: currentUser.id,
-            action: status === PUBLISH_STATUS.PUBLISHED ? 'offering_published' : existing ? 'offering_updated' : 'offering_created',
-            detail: `${record.courseCode} term ${record.term}`,
-        });
-        showToast(status === PUBLISH_STATUS.PUBLISHED ? `${record.courseCode} published. Students can now see it.` : `${record.courseCode} saved.`);
-        navigate('/coordinator/offerings');
+        setSaving(true);
+        try {
+            // The server saves it, records it in the audit log, and answers with its copy.
+            const saved = await saveOffering({ ...draft, status }, isNew);
+            updateCollection('offerings', (list) =>
+                list.some((o) => o.id === saved.id) ? list.map((o) => (o.id === saved.id ? saved : o)) : [...list, saved],
+            );
+            showToast(status === PUBLISH_STATUS.PUBLISHED ? `${saved.courseCode} published. Students can now see it.` : `${saved.courseCode} saved.`);
+            navigate('/coordinator/offerings');
+        } catch (error) {
+            // 400: show each message under its field. 409: the same course, term and section already exists.
+            const fromServer = {};
+            error.details?.forEach((d) => {
+                const key = SERVER_FIELD[d.field];
+                if (key && !fromServer[key]) fromServer[key] = d.message;
+            });
+            if (error.status === 409) fromServer.section = 'This course already has this section in this term.';
+            setErrors(fromServer);
+            showToast(`Could not save: ${error.message}`, 'error');
+        } finally {
+            setSaving(false);
+        }
     }
 
     if (readOnly) {
@@ -174,11 +188,11 @@ export default function OfferingEditorPage() {
                 <div className="form-actions form-grid__wide">
                     <Button variant="ghost" onClick={() => navigate('/coordinator/offerings')}>Cancel</Button>
                     {currentStatus === PUBLISH_STATUS.PUBLISHED ? (
-                        <Button type="submit">Save changes</Button>
+                        <Button type="submit" disabled={saving}>Save changes</Button>
                     ) : (
                         <>
-                            <Button variant="ghost" type="submit">Save draft</Button>
-                            <Button onClick={() => setConfirmPublish(true)}>Publish</Button>
+                            <Button variant="ghost" type="submit" disabled={saving}>Save draft</Button>
+                            <Button onClick={() => setConfirmPublish(true)} disabled={saving}>Publish</Button>
                         </>
                     )}
                 </div>
