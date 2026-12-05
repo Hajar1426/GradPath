@@ -159,16 +159,16 @@ curl -X POST http://localhost:5001/api/announcements -H "Content-Type: applicati
 
 #### Course resources
 
-| Method | Route | Body / query | Success |
-| --- | --- | --- | --- |
-| GET | `/api/resources` | query: `status` (draft, published, archived), `type` (guide, template, form, link), `course` (`Common` or a code like `ICS 553`) | 200, list newest first |
-| GET | `/api/resources/:id` | | 200 |
-| POST | `/api/resources` | `title`*, `type`*, `course`*, `url`* (`https://...`, `/resources/...` or `/uploads/...`), `fileName`, `description`, `status` | 201 |
-| POST | `/api/resources/upload` | form-data, field `file` (PDF, Word, Excel, PowerPoint or text, up to 5 MB) | 201, `{ url, fileName, size }` |
-| PATCH | `/api/resources/:id` | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}` | 200 |
-| DELETE | `/api/resources/:id` | only an archived resource, otherwise 409. Its uploaded file is removed too | 204 |
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/resources` | Signed in | query: `status` (draft, published, archived), `type` (guide, template, form, link), `course` (`Common` or a code like `ICS 553`) | 200, list newest first |
+| GET | `/api/resources/:id` | Signed in | | 200 |
+| POST | `/api/resources` | Coordinator | `title`*, `type`*, `course`*, `url`* (`https://...`, `/resources/...` or `/uploads/...`), `fileName`, `description`, `status` | 201 |
+| POST | `/api/resources/upload` | Coordinator | form-data, field `file` (PDF, Word, Excel, PowerPoint or text, up to 5 MB) | 201, `{ url, fileName, size }` |
+| PATCH | `/api/resources/:id` | Coordinator | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}` | 200 |
+| DELETE | `/api/resources/:id` | Coordinator | only an archived resource, otherwise 409. Its uploaded file is removed too | 204 |
 
-`*` required. A new resource starts as `draft`. To attach a file, upload it first, then create or update the resource with the `url` the upload returns.
+`*` required. The dean and chairperson can read but get 403 on changes; the role is checked before an upload is read, so a refused upload never saves a file. A new resource starts as `draft`. To attach a file, upload it first, then create or update the resource with the `url` the upload returns.
 
 <details>
 <summary>Examples</summary>
@@ -177,7 +177,7 @@ Create:
 
 ```
 curl -X POST http://localhost:5001/api/resources \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
   -d '{"title":"Thesis writing guide","type":"guide","course":"Common","url":"https://www.kfupm.edu.sa","description":"How to structure your thesis."}'
 ```
 
@@ -219,13 +219,13 @@ Invalid fields (400):
 
 A record of each Excel import (approved student list or course offerings). The front end reads the file in the browser and sends the counts here. The history cannot be edited or deleted.
 
-| Method | Route | Body / query | Success |
-| --- | --- | --- | --- |
-| GET | `/api/imports` | query: `kind` (students, offerings) | 200, list newest first |
-| GET | `/api/imports/:id` | | 200 |
-| POST | `/api/imports` | `fileName`*, `kind`*, `summary` (`new`, `updated`, `duplicate`, `invalid`: whole numbers, 0 or more), `notInSheet` | 201 |
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/imports` | Coordinator, dean, chairperson | query: `kind` (students, offerings) | 200, list newest first |
+| GET | `/api/imports/:id` | Coordinator, dean, chairperson | | 200 |
+| POST | `/api/imports` | Coordinator | `fileName`*, `kind`*, `summary` (`new`, `updated`, `duplicate`, `invalid`: whole numbers, 0 or more), `notInSheet`, `issues` (the rows not saved: `rowNumber`, `status` invalid or duplicate, `problems`) | 201 |
 
-`*` required. The time of the import is `createdAt`.
+`*` required. The time of the import is `createdAt`. `by` is set by the server to the signed-in coordinator's name. A student-list import writes a `student_list_imported` audit line (an offerings import writes its own in `POST /api/offerings/import`). The Import page saves a line here after every import and reads the history from here.
 
 <details>
 <summary>Examples</summary>
@@ -234,7 +234,7 @@ Create:
 
 ```
 curl -X POST http://localhost:5001/api/imports \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
   -d '{"fileName":"approved-students-261.xlsx","kind":"students","summary":{"new":4,"updated":1,"duplicate":0,"invalid":1},"notInSheet":0}'
 ```
 

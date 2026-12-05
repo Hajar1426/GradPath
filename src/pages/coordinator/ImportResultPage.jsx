@@ -8,12 +8,14 @@ import ImportSummary from '../../components/coordinator/ImportSummary';
 import { useData } from '../../hooks/useData';
 import { IMPORT_KINDS } from '../../utils/importRules';
 import { formatDateTime } from '../../utils/formatDate';
-import { nameOfUser } from '../../utils/coordinatorHelpers';
+import { importTime, importedBy } from '../../utils/coordinatorHelpers';
+import { useServerCollection } from '../../hooks/useServerCollection';
 
 export default function ImportResultPage() {
     const { data } = useData();
+    useServerCollection('imports', '/imports'); // the history from the server (coordinator, dean, chairperson)
     const [params] = useSearchParams();
-    const history = [...(data.imports ?? [])].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const history = [...(data.imports ?? [])].sort((a, b) => String(importTime(b)).localeCompare(String(importTime(a))));
     const id = params.get('id');
     const entry = id ? history.find((h) => h.id === id) : history[0];
 
@@ -38,7 +40,7 @@ export default function ImportResultPage() {
             <Link className="back-link" to="/coordinator/import">← Back to import</Link>
             <PageHeader
                 title="Import result"
-                subtitle={`${IMPORT_KINDS[entry.kind]?.label ?? entry.kind} · ${entry.fileName} · ${formatDateTime(entry.at)} by ${nameOfUser(data, entry.by)}`}
+                subtitle={`${IMPORT_KINDS[entry.kind]?.label ?? entry.kind} · ${entry.fileName} · ${formatDateTime(importTime(entry))} by ${importedBy(data, entry.by)}`}
             />
             <div style={{ marginTop: 20 }}>
                 <Alert variant={saved > 0 ? 'success' : 'warning'} title={`${saved} rows saved`}>

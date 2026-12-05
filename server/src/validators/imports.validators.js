@@ -23,4 +23,9 @@ export const createRules = [
     countRule('summary.duplicate'),
     countRule('summary.invalid'),
     countRule('notInSheet'),
+    body('issues').optional().isArray({ max: 2000 }).withMessage('issues must be a list (2000 rows at most)'),
+    body('issues.*.rowNumber').isInt({ min: 1 }).withMessage('rowNumber must be a whole number, 1 or more').toInt(),
+    body('issues.*.status').isIn(['invalid', 'duplicate']).withMessage('status must be invalid or duplicate'),
+    body('issues.*.problems').optional().isArray({ max: 20 }).withMessage('problems must be a list'),
+    body('issues.*.problems.*').isString().trim().isLength({ max: 300 }).withMessage('A problem is too long (300 max)'),
 ];
