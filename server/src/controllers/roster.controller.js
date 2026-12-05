@@ -44,7 +44,7 @@ export async function importRoster(req, res) {
         // A blank cell in the sheet keeps what we already have.
         if (row.studentNumber) changes.studentNumber = row.studentNumber;
         if (row.nationality) changes.nationality = row.nationality;
-        if (row.studyLoad !== undefined && row.studyLoad !== null) changes.studyLoadOverride = row.studyLoad;
+        if (row.studyLoad) changes.studyLoadOverride = row.studyLoad;
         return {
             updateOne: {
                 filter: { email: row.email.toLowerCase() },
