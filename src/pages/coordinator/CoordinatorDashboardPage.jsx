@@ -7,6 +7,7 @@ import StatCard from '../../components/coordinator/StatCard';
 import { DownloadIcon } from '../../components/coordinator/Icons';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
+import { useDegreePlans } from '../../hooks/useDegreePlans';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
 import { ALERT_STATUS, AUTHORIZATION_STATUS, PUBLISH_STATUS, ROLES } from '../../data/statusValues';
@@ -51,6 +52,7 @@ function greeting() {
 export default function CoordinatorDashboardPage() {
     const { currentUser } = useAuth();
     const { data, updateCollection } = useData();
+    const plans = useDegreePlans();
     const { showToast } = useToast();
     const readOnly = useReadOnly();
     const [params, setParams] = useSearchParams();
@@ -109,7 +111,7 @@ export default function CoordinatorDashboardPage() {
         },
     ];
 
-    const attention = studentsNeedingAttention(data);
+    const attention = studentsNeedingAttention(data, undefined, plans);
     const announcements = (Array.isArray(data.announcements) ? data.announcements : [])
         .filter((a) => a.status === PUBLISH_STATUS.PUBLISHED)
         .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))

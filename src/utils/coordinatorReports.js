@@ -64,7 +64,9 @@ export function studentRecords(data) {
 // Students needing attention, one row per reason:
 // open attention items (unsatisfactory report), no advisor, and for students who signed up,
 // the plan checks in progressRules.js (no plan, behind plan, load below minimum, area rules).
-export function studentsNeedingAttention(data, term = currentTerm()) {
+// plans: the degree plans to check, from GET /api/degree-plans on the coordinator pages
+// (the demo plans in the browser are used if the server cannot be reached).
+export function studentsNeedingAttention(data, term = currentTerm(), plans = data.degreePlans) {
     const records = studentRecords(data);
     const students = arr(data.students);
     const rows = arr(data.attentionItems)
@@ -92,11 +94,13 @@ export function studentsNeedingAttention(data, term = currentTerm()) {
             program: r.program,
             issue: 'missing_advisor'
         }));
-    const plans = arr(data.degreePlans);
+    // A plan from the server has userId = { id, name, email }; a demo plan has the user id itself.
+    const emailOf = (p) => String(p.userId?.email ?? '').toLowerCase();
+    const planOf = (r) => arr(plans).find((p) => p.userId === r.userId || (r.email && emailOf(p) === r.email.toLowerCase()));
     records
         .filter((r) => r.hasAccount && r.userId)
         .forEach((r) => {
-            const plan = plans.find((p) => p.userId === r.userId);
+            const plan = planOf(r);
             progressIssues(r, plan, term, arr(data.courses)).forEach(({ issue, detail }) => rows.push({
                 id: `${issue}-${r.id}`,
                 name: r.name,
