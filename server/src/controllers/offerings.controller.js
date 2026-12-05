@@ -72,7 +72,7 @@ export async function updateOffering(req, res) {
     if (fields.status === PUBLISH_STATUS.PUBLISHED && !item.publishedAt) fields.publishedAt = new Date();
 
     item.set(fields);
-        await copyFromCatalog(item); // also fixes an offering that was saved before this check existed
+    await copyFromCatalog(item); // also fixes an offering that was saved before this check existed
     await item.save(); // runs the schema validation and the unique index again
 
     let action = 'offering_updated';

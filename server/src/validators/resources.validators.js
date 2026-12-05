@@ -18,7 +18,7 @@ export const listRules = [
 const fieldRules = (optional) => {
     const opt = (chain) => (optional ? chain.optional() : chain);
     return [
-                body('title').optional() // ignored: the title comes from the course catalog
+        opt(body('title'))
             .isString().withMessage('Title is required').bail()
             .trim().notEmpty().withMessage('Title is required').bail()
             .isLength({ max: 150 }).withMessage('Title is too long (150 max)'),

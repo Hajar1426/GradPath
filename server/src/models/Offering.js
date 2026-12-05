@@ -18,7 +18,7 @@ const offeringSchema = new mongoose.Schema(
     {
         courseCode: { type: String, required: true, trim: true, match: [COURSE_CODE_PATTERN, 'Course code should look like ICS 553'] },
         title: { type: String, required: true, trim: true, maxlength: 150 },
-                area: { type: String, enum: [...OFFERING_AREAS, null], default: null }, // null: course has no area
+        area: { type: String, enum: [...OFFERING_AREAS, null], default: null }, // null: course has no area
         term: { type: String, required: true, trim: true, match: [TERM_PATTERN, 'Term should be 3 digits, like 261'] },
         section: { type: String, trim: true, default: '01', match: [SECTION_PATTERN, 'Section should look like 01'] },
         instructor: { type: String, trim: true, maxlength: 100, default: '' },
