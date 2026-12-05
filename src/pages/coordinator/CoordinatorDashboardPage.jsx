@@ -13,6 +13,8 @@ import { ALERT_STATUS, AUTHORIZATION_STATUS, PUBLISH_STATUS, ROLES } from '../..
 import { ANNOUNCEMENT_CATEGORIES } from '../../data/announcements';
 import {
     ISSUE_LABEL,
+    ISSUE_TONE,
+    countStudents,
     authorizationSheet,
     capacitySheet,
     exceptionSheet,
@@ -90,7 +92,8 @@ export default function CoordinatorDashboardPage() {
             action: 'View students',
             compute: () => {
                 guard('attention');
-                return { value: list(data.attentionItems).filter((a) => a.status !== ALERT_STATUS.RESOLVED).length };
+                // Same list as the table below: students, not reasons.
+                return { value: countStudents(attention), note: `${attention.length} reasons` };
             },
         },
         {
@@ -144,11 +147,10 @@ export default function CoordinatorDashboardPage() {
             header: 'Issue',
             sortable: true,
             render: (r) => (
-                <StatusBadge
-                    status={r.issue}
-                    tone={r.issue === 'missing_advisor' ? 'warning' : 'danger'}
-                    label={ISSUE_LABEL[r.issue]}
-                />
+                <>
+                    <StatusBadge status={r.issue} tone={ISSUE_TONE[r.issue]} label={ISSUE_LABEL[r.issue]} />
+                    {r.detail && <span className="cell__sub">{r.detail}</span>}
+                </>
             ),
         },
     ];

@@ -15,6 +15,7 @@ export default function AppLayout() {
      // Collections that now come from the back end (server/)
     useServerCollection('announcements', '/announcements');
     useServerCollection('resources', '/resources');
+    useServerCollection('offerings', '/offerings');
     
     useEffect(() => {
         setReadOnly(readOnly);

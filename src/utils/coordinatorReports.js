@@ -3,6 +3,7 @@ import { DEGREE_LABEL, STUDY_LOAD_LABEL, getStudyLoad } from './studyRules';
 import { AVAILABILITY_LABEL, capacityOf, computeAvailability, countAssigned } from './computeAvailability';
 import { nameOfUser } from './coordinatorHelpers';
 import { formatDate } from './formatDate';
+import { currentTerm, progressIssues } from './progressRules';
 
 const DAY = 24 * 60 * 60 * 1000;
 const arr = (value) => (Array.isArray(value) ? value : []);
@@ -10,6 +11,20 @@ const arr = (value) => (Array.isArray(value) ? value : []);
 export const ISSUE_LABEL = {
     report_unsatisfactory: 'Unsatisfactory report',
     missing_advisor: 'Missing advisor',
+    behind_plan: 'Behind plan',
+    low_load: 'Load below minimum',
+    no_plan: 'No degree plan',
+    area_rules: 'Area rules not met',
+};
+
+// Badge colour: red for progress problems, amber for things to set up.
+export const ISSUE_TONE = {
+    report_unsatisfactory: 'danger',
+    behind_plan: 'danger',
+    low_load: 'danger',
+    area_rules: 'danger',
+    missing_advisor: 'warning',
+    no_plan: 'warning',
 };
 
 // Joins a roster row to its user account and advising record (if they exist).
@@ -41,12 +56,15 @@ export function studentRecords(data) {
             userId: user?.id ?? record?.userId ?? null,
             advisorId: record?.advisorId ?? null,
             program: record?.program ?? (DEGREE_LABEL[r.degree] ?? ''),
+            startTerm: record?.startTerm ?? null,
             studyLoad: getStudyLoad(r),
         };
     });
 }
-// Students needing attention: open attention items plus approved students without an advisor.
-export function studentsNeedingAttention(data) {
+// Students needing attention, one row per reason:
+// open attention items (unsatisfactory report), no advisor, and for students who signed up,
+// the plan checks in progressRules.js (no plan, behind plan, load below minimum, area rules).
+export function studentsNeedingAttention(data, term = currentTerm()) {
     const records = studentRecords(data);
     const students = arr(data.students);
     const rows = arr(data.attentionItems)
@@ -74,7 +92,27 @@ export function studentsNeedingAttention(data) {
             program: r.program,
             issue: 'missing_advisor'
         }));
+    const plans = arr(data.degreePlans);
+    records
+        .filter((r) => r.hasAccount && r.userId)
+        .forEach((r) => {
+            const plan = plans.find((p) => p.userId === r.userId);
+            progressIssues(r, plan, term, arr(data.courses)).forEach(({ issue, detail }) => rows.push({
+                id: `${issue}-${r.id}`,
+                name: r.name,
+                email: r.email,
+                studentNumber: r.studentNumber,
+                program: r.program,
+                issue,
+                detail,
+            }));
+        });
     return rows;
+}
+
+// How many different students the attention list holds (one student can have several reasons).
+export function countStudents(rows) {
+    return new Set(rows.map((r) => r.email || r.name)).size;
 }
 
 export function capacityRows(data) {

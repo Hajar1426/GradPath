@@ -261,17 +261,18 @@ Missing reason (400):
 
 #### Course offerings
 
-The sections the coordinator opens each term. Students only see `published` ones. `title` and `area` are stored on the offering for now; they can come from the course catalog once that API exists.
+The sections the coordinator opens each term. Students only see `published` ones. `title` and `area` are copied from the course catalog (`/api/courses`) on every create, update and import, so they always match the course; a code that is not in the catalog is refused (400). A course outside Areas A–D has `area: null`.
 
-| Method | Route | Body / query | Success |
-| --- | --- | --- | --- |
-| GET | `/api/offerings` | query: `term` (`261`), `status` (draft, published, archived), `area` (A, B, C, D), `courseCode` (`ICS 553`), `search` (course code, title or instructor) | 200, newest term first, then by course and section |
-| GET | `/api/offerings/:id` | | 200 |
-| POST | `/api/offerings` | `courseCode`* (`ICS 553`), `title`*, `term`* (3 digits), `section` (default `01`), `area` (default `A`), `instructor`, `days` (`Sun Tue`; Sun to Thu), `time` (`08:00-09:15`), `seats` (0 to 200), `status` | 201 |
-| PATCH | `/api/offerings/:id` | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}`, restore with `{"status":"draft"}` | 200 |
-| DELETE | `/api/offerings/:id` | only an archived offering, otherwise 409 | 204 |
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/offerings` | Signed in | query: `term` (`261`), `status` (draft, published, archived), `area` (A, B, C, D), `courseCode` (`ICS 553`), `search` (course code, title or instructor) | 200, newest term first, then by course and section |
+| GET | `/api/offerings/:id` | Signed in | | 200 |
+| POST | `/api/offerings` | Coordinator | `courseCode`* (`ICS 553`, must be in the catalog), `term`* (3 digits), `section` (default `01`), `instructor`, `days` (`Sun Tue`; Sun to Thu), `time` (`08:00-09:15`), `seats` (0 to 200), `status` | 201 |
+| POST | `/api/offerings/import` | Coordinator | `rows`* (1 to 500), each with the POST fields except `status`; every code must be in the catalog | 200, `{ added, updated }` |
+| PATCH | `/api/offerings/:id` | Coordinator | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}`, restore with `{"status":"draft"}` | 200 |
+| DELETE | `/api/offerings/:id` | Coordinator | only an archived offering, otherwise 409 | 204 |
 
-`*` required. A new offering starts as `draft`. The same `courseCode` + `term` + `section` can exist only once (409). `days` and `time` are set together or left empty together. The server tidies the input: `ics553` is saved as `ICS 553`, section `1` as `01`, and `Tue Sun` as `Sun Tue`. `publishedAt` is set the first time the status becomes `published`. Every change is written to the audit log (`offering_created`, `offering_updated`, `offering_published`, `offering_archived`, `offering_deleted`).
+`*` required. A new offering starts as `draft`. The same `courseCode` + `term` + `section` can exist only once (409). `days` and `time` are set together or left empty together. The server tidies the input: `ics553` is saved as `ICS 553`, section `1` as `01`, and `Tue Sun` as `Sun Tue`. `publishedAt` is set the first time the status becomes `published`. An import matches rows by course + term + section: new rows become drafts, existing offerings get the new values and keep their status, and a row repeated in the file is refused (400). Every change is written to the audit log (`offering_created`, `offering_updated`, `offering_published`, `offering_archived`, `offering_deleted`, `offerings_imported`). The dean and chairperson can read but get 403 on changes.
 
 <details>
 <summary>Examples</summary>
@@ -279,25 +280,25 @@ The sections the coordinator opens each term. Students only see `published` ones
 List the published offerings of term 261:
 
 ```
-curl "http://localhost:5001/api/offerings?term=261&status=published"
+curl "http://localhost:5001/api/offerings?term=261&status=published" -H "Authorization: Bearer <token>"
 ```
 
 Create:
 
 ```
 curl -X POST http://localhost:5001/api/offerings \
-  -H "Content-Type: application/json" \
-  -d '{"courseCode":"ics 554","title":"Deep Learning","term":"262","section":"1","area":"A","instructor":"Dr. Yahya Osais","days":"Tue Sun","time":"11:00-12:15","seats":25}'
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
+  -d '{"courseCode":"ics 557","term":"271","section":"1","instructor":"Dr. Yahya Osais","days":"Tue Sun","time":"11:00-12:15","seats":25}'
 ```
 
 ```json
 {
   "data": {
     "id": "6752a0d4c1b2c3d4e5f60a11",
-    "courseCode": "ICS 554",
-    "title": "Deep Learning",
+    "courseCode": "ICS 557",
+    "title": "Advanced Machine Learning",
     "area": "A",
-    "term": "262",
+    "term": "271",
     "section": "01",
     "instructor": "Dr. Yahya Osais",
     "days": "Sun Tue",
@@ -325,6 +326,24 @@ Invalid fields (400):
     ]
   }
 }
+```
+
+Import two rows from a sheet:
+
+```
+curl -X POST http://localhost:5001/api/offerings/import \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
+  -d '{"rows":[{"courseCode":"ICS 553","term":"262","section":"01","days":"Sun Tue","time":"08:00-09:15","seats":30},{"courseCode":"SWE 536","term":"262"}]}'
+```
+
+```json
+{ "data": { "added": 2, "updated": 0 } }
+```
+
+A code that is not in the catalog (400):
+
+```json
+{ "error": { "message": "Some fields are not valid", "details": [{ "field": "courseCode", "message": "ICS 999 is not in the course catalog" }] } }
 ```
 
 Same course, term and section again (409):
@@ -735,6 +754,13 @@ Sign in as **coordinator@kfupm.edu.sa** to make changes. Sign in as **dean@kfupm
 - **Availability** is worked out in `src/utils/computeAvailability.js` from the share of slots used: under 75% is **Available**, 75% or more is **Limited**, and 100% is **Unavailable**. A coordinator override always wins until it is removed. The student advisor directory (Member 2) uses the same function, so both sides always show the same result.
 - **Student import.** Rows are matched by email. A re-upload never resets whether a student has an account, and students missing from a new sheet are flagged, not deleted.
 - **Authorizations.** A decision only records approval or rejection. It never registers the student or changes a seat.
+- **Needs attention** (Home Page and Statistics) lists one row per reason: an unsatisfactory annual report, no advisor, and for students who signed up, four plan checks in `src/utils/progressRules.js`:
+  - **No degree plan.**
+  - **Behind plan:** fewer courses done (the plan's historical terms) than *terms so far × minimum load* (1 course part-time, 3 full-time), never more than the program needs (coursework credits ÷ 3, so 8 courses for MS CS). Terms so far counts Fall and Spring from the student's start term up to the current term; summer is not counted.
+  - **Load below minimum:** fewer courses planned for the current term than the minimum load (not checked in summer or once all courses are done).
+  - **Area rules not met:** the plan holds all the courses the program needs but breaks a major-area or breadth rule (MS CS: 2 electives from the major area, 1 general elective outside Areas A and B, 1 from Area C or D; PhD: 3 major-area courses and breadth across two other areas). It uses `validateProgramRequirements()`, the same check the student sees in the plan builder. An unfinished plan is not flagged, because a missing area course may simply not be chosen yet.
+
+  The current term comes from today's date (Aug–Dec `xx1`, Jan–May `xx2`, Jun–Jul `xx3`). *Behind plan* is approximate on purpose: it counts courses only, not failed courses or transferred credit.
 
 ### Try it
 

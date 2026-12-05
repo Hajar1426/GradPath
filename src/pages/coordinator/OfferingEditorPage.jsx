@@ -3,35 +3,36 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../../components/layout/PageHeader';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import Select from '../../components/common/Select';
-import { AREAS } from '../../utils/schedule';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmationDialog from '../../components/common/ConfirmationDialog';
 import OfferingWarnings from '../../components/coordinator/OfferingWarnings';
 import { getOfferingWarnings } from '../../utils/offeringWarnings';
-import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
 import { PUBLISH_STATUS } from '../../data/statusValues';
 import { COURSE_CODE_PATTERN, TERM_PATTERN, normalizeCourseCode } from '../../utils/importRules';
-import { newId } from '../../utils/coordinatorHelpers';
+import { saveOffering } from '../../api/offerings';
 import { formatDateTime } from '../../utils/formatDate';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
-const EMPTY = { courseCode: '', title: '', area: 'A', term: '', section: '01', instructor: '', days: '', time: '', seats: '' };
+const EMPTY = { courseCode: '', term: '', section: '01', instructor: '', days: '', time: '', seats: '' };
 
 function toForm(offering) {
     const [start = '', end = ''] = (offering.time ?? '').split('-');
     return { ...EMPTY, ...offering, seats: String(offering.seats ?? ''), start, end };
 }
 
-function validate(form) {
+// The server's field names -> the form field that shows the message.
+const SERVER_FIELD = { courseCode: 'courseCode', term: 'term', section: 'section', seats: 'seats', time: 'time', days: 'time', '': 'time' };
+
+// course: the catalog entry for the code, or undefined.
+function validate(form, course) {
     const errors = {};
     const code = normalizeCourseCode(form.courseCode);
     if (!COURSE_CODE_PATTERN.test(code)) errors.courseCode = 'Enter a course code like ICS 553.';
-    if (!form.title.trim()) errors.title = 'Enter the course title.';
+    else if (!course) errors.courseCode = `${code} is not in the course catalog.`;
     if (!TERM_PATTERN.test(form.term.trim())) errors.term = 'Enter a 3-digit term, like 261.';
     if (!/^\d{1,2}$/.test(form.section.trim())) errors.section = 'Enter a section number, like 01.';
     if (form.seats === '' || !/^\d+$/.test(form.seats) || Number(form.seats) > 200) errors.seats = 'Enter a whole number of seats from 0 to 200.';
@@ -43,8 +44,7 @@ function validate(form) {
 export default function OfferingEditorPage() {
     const { id } = useParams();
     const isNew = id === 'new';
-    const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent } = useData();
+    const { data, updateCollection } = useData();
     const { showToast } = useToast();
     const readOnly = useReadOnly();
     const navigate = useNavigate();
@@ -53,6 +53,7 @@ export default function OfferingEditorPage() {
     const [form, setForm] = useState(() => (existing ? toForm(existing) : { ...EMPTY, start: '', end: '' }));
     const [errors, setErrors] = useState({});
     const [confirmPublish, setConfirmPublish] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     if (!isNew && !existing) {
         return (
@@ -69,11 +70,13 @@ export default function OfferingEditorPage() {
         );
     }
 
+    const course = (data.courses ?? []).find((c) => c.code === normalizeCourseCode(form.courseCode));
     const draft = {
         id: existing?.id ?? 'new',
         courseCode: normalizeCourseCode(form.courseCode),
-        title: form.title.trim(),
-        area: form.area,
+        // Title and area come from the course catalog (the server copies them the same way).
+        title: course?.title ?? '',
+        area: course?.area ?? null,
         term: form.term.trim(),
         section: form.section.trim().padStart(2, '0'),
         instructor: form.instructor.trim(),
@@ -94,24 +97,36 @@ export default function OfferingEditorPage() {
         setField('days', DAYS.filter((d) => next.includes(d)).join(' '));
     }
 
-    function save(status) {
-        const found = validate(form);
+    async function save(status) {
+        setConfirmPublish(false);
+        const found = validate(form, course);
         setErrors(found);
         if (Object.keys(found).length) {
-            setConfirmPublish(false);
             showToast('Fix the highlighted fields first.', 'error');
             return;
         }
-        const record = { ...draft, id: existing?.id ?? newId('off'), status, updatedAt: new Date().toISOString() };
-        updateCollection('offerings', (list) => (existing ? list.map((o) => (o.id === existing.id ? record : o)) : [...list, record]));
-        addAuditEvent({
-            userId: null,
-            actorId: currentUser.id,
-            action: status === PUBLISH_STATUS.PUBLISHED ? 'offering_published' : existing ? 'offering_updated' : 'offering_created',
-            detail: `${record.courseCode} term ${record.term}`,
-        });
-        showToast(status === PUBLISH_STATUS.PUBLISHED ? `${record.courseCode} published. Students can now see it.` : `${record.courseCode} saved.`);
-        navigate('/coordinator/offerings');
+        setSaving(true);
+        try {
+            // The server saves it, records it in the audit log, and answers with its copy.
+            const saved = await saveOffering({ ...draft, status }, isNew);
+            updateCollection('offerings', (list) =>
+                list.some((o) => o.id === saved.id) ? list.map((o) => (o.id === saved.id ? saved : o)) : [...list, saved],
+            );
+            showToast(status === PUBLISH_STATUS.PUBLISHED ? `${saved.courseCode} published. Students can now see it.` : `${saved.courseCode} saved.`);
+            navigate('/coordinator/offerings');
+        } catch (error) {
+            // 400: show each message under its field. 409: the same course, term and section already exists.
+            const fromServer = {};
+            error.details?.forEach((d) => {
+                const key = SERVER_FIELD[d.field];
+                if (key && !fromServer[key]) fromServer[key] = d.message;
+            });
+            if (error.status === 409) fromServer.section = 'This course already has this section in this term.';
+            setErrors(fromServer);
+            showToast(`Could not save: ${error.message}`, 'error');
+        } finally {
+            setSaving(false);
+        }
     }
 
     if (readOnly) {
@@ -139,7 +154,7 @@ export default function OfferingEditorPage() {
         <main className="page">
             <Link className="back-link" to="/coordinator/offerings">← Back to offerings</Link>
             <div className="page__toolbar">
-                <PageHeader title={isNew ? 'New offering' : `Edit ${existing.courseCode}`} subtitle="Required fields are marked with *. Warnings do not stop you from saving." />
+                <PageHeader title={isNew ? 'New offering' : `Edit ${existing.courseCode}`} subtitle="Required fields are marked with *. The title and area come from the course catalog. Warnings do not stop you from saving." />
                 {!isNew && <StatusBadge status={currentStatus} />}
             </div>
             <form
@@ -151,8 +166,10 @@ export default function OfferingEditorPage() {
                 }}
             >
                 <Input label="Course code" required value={form.courseCode} onChange={(e) => setField('courseCode', e.target.value)} error={errors.courseCode} hint="For example ICS 553" />
-                <Input label="Course title" required value={form.title} onChange={(e) => setField('title', e.target.value)} error={errors.title} />
-                <Select label="Area" value={form.area} onChange={(e) => setField('area', e.target.value)} options={AREAS.map((a) => ({ value: a, label: `Area ${a}` }))} hint="Sets the color on the weekly schedule" />
+                <dl className="detail-list form-grid__wide" style={{ margin: 0 }}>
+                    <dt>Course title</dt><dd>{course?.title ?? <span className="cell__sub">Enter a course code from the catalog</span>}</dd>
+                    <dt>Area</dt><dd>{course ? (course.area ? `Area ${course.area}` : 'No area') : '—'}</dd>
+                </dl>
                 <Input label="Term" required value={form.term} onChange={(e) => setField('term', e.target.value)} error={errors.term} hint="3 digits, for example 261" inputMode="numeric" />
                 <Input label="Section" required value={form.section} onChange={(e) => setField('section', e.target.value)} error={errors.section} />
                 <Input label="Instructor" value={form.instructor} onChange={(e) => setField('instructor', e.target.value)} />
@@ -174,11 +191,11 @@ export default function OfferingEditorPage() {
                 <div className="form-actions form-grid__wide">
                     <Button variant="ghost" onClick={() => navigate('/coordinator/offerings')}>Cancel</Button>
                     {currentStatus === PUBLISH_STATUS.PUBLISHED ? (
-                        <Button type="submit">Save changes</Button>
+                        <Button type="submit" disabled={saving}>Save changes</Button>
                     ) : (
                         <>
-                            <Button variant="ghost" type="submit">Save draft</Button>
-                            <Button onClick={() => setConfirmPublish(true)}>Publish</Button>
+                            <Button variant="ghost" type="submit" disabled={saving}>Save draft</Button>
+                            <Button onClick={() => setConfirmPublish(true)} disabled={saving}>Publish</Button>
                         </>
                     )}
                 </div>

@@ -6,13 +6,13 @@ import Select from '../../components/common/Select';
 import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmationDialog from '../../components/common/ConfirmationDialog';
-import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
 import { PUBLISH_STATUS } from '../../data/statusValues';
 import { matchesSearch } from '../../utils/matchesSearch';
 import { getOfferingWarnings } from '../../utils/offeringWarnings';
+import { setOfferingStatus } from '../../api/offerings';
 
 const ACTION_TEXT = {
     [PUBLISH_STATUS.PUBLISHED]: { title: 'Publish offering?', verb: 'Publish', message: 'Students will see it on the course offerings page.', done: 'published' },
@@ -22,8 +22,7 @@ const ACTION_TEXT = {
 
 // Offerings tab of the Courses & Schedule page.
 export default function OfferingsPanel() {
-    const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent } = useData();
+    const { data, updateCollection } = useData();
     const { showToast } = useToast();
     const readOnly = useReadOnly();
     const [tab, setTab] = useState('all');
@@ -39,14 +38,17 @@ export default function OfferingsPanel() {
         .filter((o) => term === 'all' || o.term === term)
         .filter((o) => matchesSearch(query, o.courseCode, o.title, o.instructor));
 
-    function changeStatus() {
+    async function changeStatus() {
         const { offering, status } = pending;
-        updateCollection('offerings', (list) =>
-            list.map((o) => (o.id === offering.id ? { ...o, status, updatedAt: new Date().toISOString() } : o)),
-        );
-        addAuditEvent({ userId: null, actorId: currentUser.id, action: `offering_${status}`, detail: `${offering.courseCode} term ${offering.term}` });
-        showToast(`${offering.courseCode} ${ACTION_TEXT[status].done}.`);
         setPending(null);
+        try {
+            // The server changes it, records it in the audit log, and answers with its copy.
+            const saved = await setOfferingStatus(offering.id, status);
+            updateCollection('offerings', (list) => list.map((o) => (o.id === saved.id ? saved : o)));
+            showToast(`${offering.courseCode} ${ACTION_TEXT[status].done}.`);
+        } catch (error) {
+            showToast(`Could not change ${offering.courseCode}: ${error.message}`, 'error');
+        }
     }
 
     const columns = [

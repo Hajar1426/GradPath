@@ -10,9 +10,9 @@ import { BarChart, ColumnChart } from '../../components/coordinator/Charts';
 import { DownloadIcon } from '../../components/coordinator/Icons';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
-import { ALERT_STATUS, AUTHORIZATION_STATUS, DEGREE, STUDY_LOAD } from '../../data/statusValues';
+import { AUTHORIZATION_STATUS, DEGREE, STUDY_LOAD } from '../../data/statusValues';
 import { DEGREE_LABEL, STUDY_LOAD_LABEL } from '../../utils/studyRules';
-import { ISSUE_LABEL, buildExceptions, capacityRows, capacitySheet, studentRecords, studentsNeedingAttention } from '../../utils/coordinatorReports';
+import { ISSUE_LABEL, ISSUE_TONE, buildExceptions, countStudents, capacityRows, capacitySheet, studentRecords, studentsNeedingAttention } from '../../utils/coordinatorReports';
 import { STUDY_LOAD_OPTIONS } from '../../utils/coordinatorHelpers';
 import { downloadXlsx } from '../../utils/downloadXlsx';
 
@@ -70,7 +70,8 @@ const loadMax = Math.max(1, ...advisorLoad.map((a) => Math.max(a.capacity, a.val
             },
         },
         { id: 'advisor', label: 'Without an advisor', tone: 'orange', to: '/coordinator/students?advisor=none', action: 'View students', compute: () => ({ value: records.filter((r) => !r.advisorId).length }) },
-        { id: 'attention', label: 'Need attention', tone: 'red', compute: () => ({ value: list(data.attentionItems).filter((a) => a.status !== ALERT_STATUS.RESOLVED).length }) },
+        // Same list as the table below and the Excel report: students, not reasons.
+        { id: 'attention', label: 'Need attention', tone: 'red', compute: () => ({ value: countStudents(attention), note: `${attention.length} reasons in the table below` }) },
         {
             id: 'requests',
             label: 'Pending authorizations',
@@ -99,11 +100,12 @@ const loadMax = Math.max(1, ...advisorLoad.map((a) => Math.max(a.capacity, a.val
                 ['Graduate students', records.length],
                 ['Signed up on GradPath', records.filter((r) => r.hasAccount).length],
                 ['Without an advisor', records.filter((r) => !r.advisorId).length],
+                ['Need attention (students)', countStudents(attention)],
                 [],
                 ['Program', 'Students'],
                 ...byProgram.map((p) => [p.label, p.value]),
             ],
-            'Needs attention': [['Student', 'ID', 'Program', 'Issue'], ...attention.map((a) => [a.name, a.studentNumber, a.program, ISSUE_LABEL[a.issue]])],
+            'Needs attention': [['Student', 'ID', 'Program', 'Issue', 'Detail'], ...attention.map((a) => [a.name, a.studentNumber, a.program, ISSUE_LABEL[a.issue], a.detail ?? ''])],
             Exceptions: [['Area', 'Item', 'What to check'], ...exceptions.map((e) => [e.area, e.item, e.detail])],
             'Advisor load': capacitySheet(data),
         });
@@ -114,7 +116,7 @@ const loadMax = Math.max(1, ...advisorLoad.map((a) => Math.max(a.capacity, a.val
         { key: 'name', header: 'Student', sortable: true },
         { key: 'studentNumber', header: 'ID', sortable: true },
         { key: 'program', header: 'Program', sortable: true },
-        { key: 'issue', header: 'Issue', sortable: true, render: (r) => <StatusBadge status={r.issue} tone={r.issue === 'missing_advisor' ? 'warning' : 'danger'} label={ISSUE_LABEL[r.issue]} /> },
+        { key: 'issue', header: 'Issue', sortable: true, render: (r) => (<><StatusBadge status={r.issue} tone={ISSUE_TONE[r.issue]} label={ISSUE_LABEL[r.issue]} />{r.detail && <span className="cell__sub">{r.detail}</span>}</>) },
     ];
     const exceptionColumns = [
         { key: 'area', header: 'Area', sortable: true },
