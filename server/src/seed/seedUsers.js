@@ -62,8 +62,14 @@ for (const { password, ...account } of DEMO_USERS) {
         { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true },
     );
 }
-for (const row of ROSTER) {
-    await RosterEntry.findOneAndUpdate({ email: row.email }, { ...row, notInLatestSheet: false }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true });
+for (const { hasAccount, ...row } of ROSTER) {
+    // hasAccount is only set when the row is first created. Running the seed again must never turn it back to
+    // false for a student who already signed up.
+    await RosterEntry.findOneAndUpdate(
+        { email: row.email },
+        { $set: { ...row, notInLatestSheet: false }, $setOnInsert: { hasAccount } },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true },
+    );
 }
 console.log(`Seeded ${DEMO_USERS.length} demo accounts and ${ROSTER.length} roster rows.`);
 await mongoose.disconnect();
