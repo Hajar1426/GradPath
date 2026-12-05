@@ -218,6 +218,41 @@ All demo accounts use the password **demo1234**.
 | Chairperson | chairperson@kfupm.edu.sa | Coordinator pages, **view only** |
 | Admin | admin@kfupm.edu.sa | User accounts, audit log, security settings |
 
+#### Advisor availability overrides
+
+The history of the coordinator's manual changes to an advisor's availability (for example, unavailable during sabbatical leave). Each change adds a line; the history cannot be edited or deleted. To undo an override, add a `removed` line.
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/capacity-overrides` | query: `advisorId` | 200, list newest first |
+| POST | `/api/capacity-overrides` | `advisorId`*, `action`* (set, removed), `value` (available, limited, unavailable; required for `set`), `reason` (required for `set`), `by` | 201 |
+
+`*` required. The time of the change is `createdAt`.
+
+<details>
+<summary>Examples</summary>
+
+Set an override:
+
+```
+curl -X POST http://localhost:5001/api/capacity-overrides \
+  -H "Content-Type: application/json" \
+  -d '{"advisorId":"adv-4","action":"set","value":"unavailable","reason":"On sabbatical leave for Term 261."}'
+```
+
+Missing reason (400):
+
+```json
+{
+  "error": {
+    "message": "Some fields are not valid",
+    "details": [{ "field": "reason", "message": "Write a reason for the override" }]
+  }
+}
+```
+
+</details>
+
 ### Trying the sign-up flow
 
 Students can create their own account, but only if their email is on the **approved student list** (in the real system this list comes from the coordinator's Excel upload). These demo students have not signed up yet:
