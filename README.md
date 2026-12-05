@@ -62,8 +62,22 @@ Run the front end at the same time (`npm run dev` in the project root). Vite sen
 | `JWT_EXPIRES_IN` | No | `8h` | How long a sign-in token stays valid |
 | `PORT` | No | `5001` | Port of the API |
 | `CLIENT_ORIGIN` | No | `http://localhost:5173` | Front-end address allowed by CORS |
+| `NODE_ENV` | No | `production` | Set to `production` on the live site. In production the seed script refuses to run and error messages are short. |
+| `DEMO_LINKS` | No | `true` | Production only. There is no email service, so with `true` the API still returns the activation and reset codes and the pages show the "Open email (demo)" links. Outside production they are always on. |
 
 `.env` is in `.gitignore`. Never commit it, and never paste the connection string into an AI tool. Each member uses their own Atlas user.
+
+### Deploy it (Render and MongoDB Atlas)
+
+The live site is one Render web service. In production the API also serves the built front end (the `dist/` folder), so the pages and `/api` share one address and no CORS setup is needed.
+
+1. **MongoDB Atlas:** in Network Access, allow `0.0.0.0/0`, because Render's addresses change.
+2. **Render:** New → Web Service → connect this repository, branch `development`, runtime Node, free plan.
+   - Build command: `npm install --include=dev && npm run build && npm --prefix server install`
+   - Start command: `npm --prefix server start`
+3. **Environment variables** (typed in Render, never committed): `NODE_ENV=production`, `DEMO_LINKS=true`, `MONGODB_URI`, a new `JWT_SECRET` (not the one used on a laptop) and `CLIENT_ORIGIN` (the address Render gives the service).
+4. **Demo data:** run `npm run seed:users` once from `server/` on your own computer with `MONGODB_URI` pointing at the Atlas database. The seed refuses to run when `NODE_ENV=production`. Running it again keeps `hasAccount` for students who already signed up.
+5. Every merge into `development` redeploys the site. The free plan sleeps when idle, so the first request after a pause takes about a minute.
 
 ### API reference
 
@@ -440,6 +454,8 @@ Each event has `action`, `detail`, `createdAt`, `user` (`name`, `email`) and `ac
 | PATCH | `/api/notifications/:id/read` | | 200 (404 for someone else's notification) |
 | POST | `/api/notifications/read-all` | | 204 |
 
+The API creates a notification for the person it concerns when their role changes or their password is reset, and for **every active administrator** when a student signs up ("New account created") or activates ("Account activated"). Those two link to `/admin/users?highlight=<email>`, which opens User accounts with that one account on screen. Other controllers can send one with `notify({ user, title, body, link })` or `notifyAdmins({ title, body, link })` from `server/src/utils/audit.js`.
+
 Create one from any controller with `notify({ user, title, body, link })` from `server/src/utils/audit.js`.
 
 #### Settings
@@ -503,15 +519,18 @@ All demo accounts use the password **demo1234**.
 
 ### Trying the sign-up flow
 
-Students can create their own account, but only if their email is on the **approved student list** (in the real system this list comes from the coordinator's Excel upload). These demo students have not signed up yet:
+Students can create their own account, but only if their email is on the **approved student list** (in the real system this list comes from the coordinator's Excel upload). The other demo students already have accounts. This one has not signed up yet:
 
 | Email | Degree | Nationality | Study load |
 | --- | --- | --- | --- |
-| omar.alqahtani@kfupm.edu.sa | MS | Saudi Arabia | Part-time |
-| aisha.khan@kfupm.edu.sa | PhD | Pakistan | Full-time |
 | li.wei@kfupm.edu.sa | MS | China | Full-time |
 
-With the API running, the same flow works with `POST /api/auth/sign-up`, then `POST /api/auth/activate/<code>`. Sign-up creates a **pending** account. The student then opens the activation link from their email. No administrator approval is needed. Advisors, coordinators, deans, chairpersons and admins are created by an administrator (Users → Add user).
+1. Open **Sign up**, type `li.wei@kfupm.edu.sa` and a password of at least 8 characters. An email that is not on the list, such as `nobody@kfupm.edu.sa`, is refused.
+2. Sign-up creates a **pending** account. Click **Open activation email (demo)** and then **Activate** (in the real system the student opens the link from their email).
+3. Sign in with the new password. No administrator approval is needed.
+4. Sign in as `admin@kfupm.edu.sa`: Notifications shows "New account created" and "Account activated" for the student, and Audit shows `Account created` and `Account activated`.
+
+With the API running, the same flow is `POST /api/auth/sign-up`, then `POST /api/auth/activate/<code>`. Advisors, coordinators, deans, chairpersons and admins are created by an administrator (Users → Add user).
 
 ## What is real and what is simulated
 
@@ -524,6 +543,17 @@ Accounts, the approved student list, the audit log, notifications, the security 
 - **Notifications from other pages stay local.** Notifications created by the plan, report and announcement pages are saved in the browser; account notifications come from the database.
 - **Planning only, no registration.** GradPath never registers anyone for a course. Students use *Add to Plan* and *Request Authorization*, and *Continue in University Portal* sends them to the university's registration portal, which stays the official place to register.
 - **Advisor requests are out of scope.** A student contacts an advisor with the *Email advisor* button, which opens their email app.
+
+## Known limitations
+
+| Limitation | Why | What a real system would do |
+| --- | --- | --- |
+| Activation and reset links are shown on the page (`DEMO_LINKS=true`). Anyone who knows an account's email can reset its password. | The project has no email service, and free Render services cannot send email over SMTP. | Send the links by email and turn `DEMO_LINKS` off. |
+| Course offerings, plans, advisor pages and the coordinator's student list and import pages still read the browser's saved data. | Only accounts, the approved list, the audit log, notifications, settings, announcements and resources are connected to the API so far. | Connect every page to the API. |
+| Notifications created by the plan, report and announcement pages stay in the browser. | Those pages create them with the local `addNotification` call. | Create them in the API with `notify()`. |
+| The student list shown to the coordinator can differ from the database. | The page uses browser data. The database is the true list (`GET /api/roster`). | Read the list from the API. |
+| The first page after a pause takes about a minute. | The free Render plan sleeps when idle. | Use a paid plan. |
+| Sign-in uses email and password. | Single sign-on needs university systems. | Use KFUPM SSO. |
 
 ## Rules built into the prototype
 
@@ -762,9 +792,9 @@ Sign in as **admin@kfupm.edu.sa**. The sidebar of every role is built from the s
 | Dashboard | `/admin` | Counts of all, active, pending and disabled accounts (each count opens Users with that filter), how many approved students have an account, and the latest audit events. |
 | Users | `/admin/users` | Search and filter accounts by role and status. For each account: change role, disable or enable, send a password reset link, and resend the activation email. A "What each role can do" list helps choose the right role. |
 | (Add user) | `/admin/users/new` | Create an account. Choose the role first. A student must be on the approved student list and their name comes from it. |
-| Audit | `/admin/audit` | Who did what, to whom and when, in plain words. Events for the whole system show "Whole system". |
+| Audit | `/admin/audit` | Who did what, to whom and when, in plain words. An event with no account (for example a deleted account) shows "Whole system". |
 | Security | `/admin/security` | Set the idle session timeout (a whole number of minutes from 1 to 120). It is enforced for every signed-in user. |
-| Notifications, Settings | `/notifications`, `/settings` | Shared by every role. Settings shows name, email and role as read-only, and lets the user change their password and notification preferences. |
+| Notifications, Settings | `/notifications`, `/settings` | Shared by every role. Notifications shows what the API and the other pages created, and the administrator gets one when a student signs up or activates (it opens that account in Users). Settings shows name, email and role as read-only, and lets the user change their password and notification preferences. Both are saved in the database. |
 
 ### Rules
 
@@ -775,16 +805,16 @@ Sign in as **admin@kfupm.edu.sa**. The sidebar of every role is built from the s
 
 ### Try it
 
-- **Add user:** Users → Add user. Choose Student and type `omar.alqahtani@kfupm.edu.sa`: the name fills in from the approved list.
+- **Add user:** Users → Add user. Choose a role such as Advisor, type a name and a new `@kfupm.edu.sa` email, and give a temporary password. The new account is pending until it is activated.
 - **Reset link:** in Users, choose Send reset link, open the demo link, and set a new password.
 - **Timeout:** in Security, set 1 minute, stay idle, and the next action returns to Sign in with a notice.
 - **Audit:** do any of the actions above and open Audit.
 
 ### What is simulated in this part
 
-- Activation and reset emails are shown on screen as demo links.
-- Passwords are stored as plain text in the browser, only acceptable for a demo.
-- Each browser has its own copy of the data. Use **Settings → Reset demo data** to start again.
+- Activation and reset emails are shown on screen as demo links (see **Known limitations**).
+- Accounts, passwords (stored as bcrypt hashes), the audit log, notifications and the security setting are in the MongoDB database, so every browser sees the same data.
+- Other pages still keep their own copy in the browser. Use **Settings → Reset demo data** to start those again.
 
 ## Team
 
