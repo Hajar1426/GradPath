@@ -112,6 +112,21 @@
 
 **What I can explain:** how the front end sends the sign-in token with every request and signs the user out when it expires, how the page keeps its demo user in step with the database user, why the API serves the `dist` folder in production, what each environment variable does, why `JWT_SECRET` must be new in production, why Atlas needs to allow Render's addresses, and what the `DEMO_LINKS` setting changes and why it is a risk.
 
+
+#### Member: Zainab Aljarrash – 202347030 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (`claude-opus-5-5`), claude.ai.
+
+**Purposes:** Claude wrote the first version of the changes that connect my pages to the API; I applied them and asked for explanations. The plan builder and the advisor's review pages now load and save through the API, and both show the plan's feedback and version history. I tested locally and on the live site, after checking in Atlas that the live database already had my data. I kept the database password out of the conversation.
+
+**Parts of the deliverable affected:** `src/api/degreePlans.js`, `src/hooks/useServerPlans.js`, the degree plan builder, the plan review pages, `PlanHistory.jsx`, `CoursePicker.jsx`, `planning.css`.
+
+**Usage Log IDs (Part C):** P6-Z1.
+
+**What I can explain:** how the pages load and save plans through the API, why the advisor sees the submitted version and not the draft, and how the history compares versions.
+
 ---
 
 ---
@@ -138,6 +153,7 @@
 | P6-H2 | Hajar Alboali | Claude | 5 Dec | Connect the notifications and settings pages (change password, notification preferences) to the API | `src/hooks/useNotifications.js`, `src/pages/common/SettingsPage.jsx` | I checked that read and read-all stay saved after a reload, that a wrong current password is refused by the server, and that preferences persist. Notifications created by other members' pages still stay in the browser, and I listed that as a known limitation. | Attach complete, unedited P6-H2 Claude conversation |
 | P6-H3 | Hajar Alboali | Claude | 5 Dec | Prepare and guide the deployment: serve the built front end from the API, the `DEMO_LINKS` setting, MongoDB Atlas network access, the Render service and its environment variables; README live-site and limitations text and this declaration | `server/src/app.js`, `server/src/config/env.js`, `server/src/controllers/auth.controller.js`, `server/src/controllers/users.controller.js`, `server/.env.example`, `README.md`, `AI_USAGE.md` | I typed the production settings into Render myself, then tested the live site on my computer and phone: sign in as each role, sign up, activate, forgot and reset password, the administrator pages and the audit log. I fixed `CLIENT_ORIGIN` after I saw the real address. | Attach complete, unedited P6-H3 Claude conversation |
 | P6-H4 | Hajar Alboali | Claude | 5 Dec | Explain and fix problems found on the live site: the seed resetting `hasAccount`, notify every administrator when a student signs up or activates (with a link that opens that account), the duplicate Action column in the audit log; write the deployment, sign-up flow and known limitations sections of the README | `server/src/seed/seedUsers.js`, `server/src/utils/audit.js`, `server/src/controllers/auth.controller.js`, `src/pages/admin/UserAccountsPage.jsx`, `src/pages/admin/AuditLogPage.jsx`, `README.md` | I checked in Atlas which roster rows were wrong and repaired them, then ran the sign-up and activation flow on the live site and checked the administrator's notifications, the link to the account and the audit lines. Lint passes. Each fix went through its own pull request. | Attach complete, unedited P6-H4 Claude conversation |
+| P6-Z1 | Zainab Aljarrash | Claude (`claude-opus-5-5`) | 5 Dec | Connect my plan pages to the API; add feedback and version history | Front-end files in my Phase 6 entry | Ran lint and tested the full plan flow locally and on the live site. | Attach complete, unedited P6-Z1 Claude conversation and artifacts |
 
 ---
 
