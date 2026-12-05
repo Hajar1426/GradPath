@@ -6,7 +6,7 @@ import { MailIcon, PinIcon } from '../../components/coordinator/Icons';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useAnnouncementCount } from '../../hooks/useAnnouncementCount';
-import { ALERT_STATUS, PUBLISH_STATUS, REPORT_STATUS, ROLES } from '../../data/statusValues';
+import { ALERT_STATUS, PUBLISH_STATUS, ROLES } from '../../data/statusValues';
 import CalendarCard from '../../components/advising/CalendarCard';
 import { CURRENT_TERM } from '../../utils/advisorHelpers';
 import { greeting } from '../../utils/dateHelpers';
@@ -37,10 +37,10 @@ export default function AdvisorHomePage() {
     const now = new Date();
     const todayKey = now.toLocaleDateString('en-US', { weekday: 'short' }); // 'Sun', 'Mon', ...
 
-    // Numbers for the four overview tiles.
+    // Numbers for the three overview tiles.
+
     const myStudents = (data.students ?? []).filter((s) => s.advisorId === advisor.id);
     const openAlerts = (data.attentionItems ?? []).filter((a) => a.advisorId === advisor.id && a.status !== ALERT_STATUS.RESOLVED);
-    const reportsToEvaluate = (data.annualReports ?? []).filter((r) => r.advisorId === advisor.id && r.status === REPORT_STATUS.SUBMITTED);
 
     // Courses this advisor teaches this term (from the coordinator's offerings).
     const myOfferings = (data.offerings ?? []).filter(
@@ -65,13 +65,6 @@ export default function AdvisorHomePage() {
             compute: () => ({ value: openAlerts.length, note: openAlerts.length ? 'Need your attention' : 'All clear' }),
         },
         {
-            id: 'reports',
-            label: 'Reports to evaluate',
-            to: '/advisor/reports',
-            tone: reportsToEvaluate.length ? 'orange' : 'dark',
-            compute: () => ({ value: reportsToEvaluate.length, note: 'Annual progress reports' }),
-        },
-        {
             id: 'announcements',
             label: 'New announcements',
             to: '/announcements',
@@ -91,7 +84,7 @@ export default function AdvisorHomePage() {
                 <div className="advisor-home__main">
                     <section className="panel" aria-labelledby="overview-title">
                         <h2 className="panel__title" id="overview-title">Academic overview</h2>
-                        <div className="stat-grid stat-grid--four">
+                        <div className="stat-grid">
                             {tiles.map((tile) => (
                                 <StatCard key={tile.id} {...tile} />
                             ))}

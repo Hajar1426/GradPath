@@ -142,12 +142,6 @@ export default function AdvisorAlertsPage() {
                                 </div>
                                 <p className="alert-card__text">
                                     {ISSUE_LABEL[a.type] ?? a.type} · since {formatDate(a.createdAt)}
-                                    {a.reportId && (
-                                        <>
-                                            {' · '}
-                                            <Link to={`/advisor/reports/${a.reportId}`}>View report</Link>
-                                        </>
-                                    )}
                                 </p>
                                 {a.status === ALERT_STATUS.RESOLVED ? (
                                     <p className="alert-card__note">

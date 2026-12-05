@@ -21,7 +21,7 @@ Copy the announcements files as the template for a new resource.
 ## 2. URLs
 
 - Everything starts with `/api`.
-- Plural, kebab-case nouns: `/api/degree-plans`, `/api/annual-reports`, `/api/course-authorizations`.
+- Plural, kebab-case nouns: `/api/degree-plans`, `/api/course-authorizations`.
 - `GET /things`, `GET /things/:id`, `POST /things`, `PATCH /things/:id`, `DELETE /things/:id`.
 - Filters go in the query string: `GET /api/offerings?term=261&status=published`.
 - An action that is not plain editing may get its own route: `POST /api/course-authorizations/:id/decision`.
@@ -70,7 +70,7 @@ Validate twice: express-validator rules on the route (clear messages for the use
 | Member | Collections / routes |
 | --- | --- |
 | 1 Hajar (accounts, admin) | auth (sign in, sign up, activate, reset), users, roster, notifications, audit events, settings |
-| 2 Leen (advising) | advisors, students (advising records), annual reports |
+| 2 Leen (advising) | advisors, students (advising records), removed annual reports |
 | 3 Zainab (planning) | courses, degree plans, plan versions, course authorizations (create) |
 | 4 Maha (coordinator) | announcements, resources, imports, attention items, offerings, capacity overrides, course authorizations (decide) |
 

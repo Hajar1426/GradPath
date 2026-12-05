@@ -51,7 +51,6 @@ export default function StudentProfilePage() {
 
     const plan = planOf(data, currentUser?.id);
     const completed = completedCourses(plan);
-    const report = (data.annualReports ?? []).find((r) => r.studentId === currentUser?.id);
 
     const name = record?.name ?? rosterInfo?.name ?? currentUser?.name;
     const studentNumber = record?.studentNumber ?? rosterInfo?.studentNumber;
@@ -136,7 +135,7 @@ export default function StudentProfilePage() {
                         )}
                     </section>
 
-                    {/* Academic summary, read from the plan and report */}
+                    {/* Academic summary, read from the plan */}
                     <section className="panel" aria-labelledby="summary-title">
                         <h2 className="panel__title" id="summary-title">Academic summary</h2>
                         <dl className="detail-list detail-list--tight">
@@ -144,8 +143,6 @@ export default function StudentProfilePage() {
                             <dd>{plan ? <StatusBadge status={plan.status} /> : 'Not started'}</dd>
                             <dt>Credits completed</dt>
                             <dd>{creditsOf(completed, data.courses ?? [])} ({completed.length} courses)</dd>
-                            <dt>Annual report</dt>
-                            <dd>{report ? <StatusBadge status={report.evaluation?.rating ?? report.status} /> : 'Not submitted'}</dd>
                         </dl>
                         <Link className="advisor-detail__link" to="/student/plan">Open my degree plan →</Link>
                     </section>
