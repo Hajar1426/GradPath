@@ -19,6 +19,11 @@ const userSchema = new mongoose.Schema(
         passwordHash: { type: String, required: true, select: false },
         role: { type: String, enum: Object.values(ROLES), required: true },
         status: { type: String, enum: Object.values(ACCOUNT_STATUS), default: ACCOUNT_STATUS.PENDING },
+        // The two checkboxes on the Settings page.
+        preferences: {
+            emailUpdates: { type: Boolean, default: true },
+            announcements: { type: Boolean, default: true },
+        },
         activationCode: { type: String, default: null, select: false },
         resetCode: { type: String, default: null, select: false },
         resetExpiresAt: { type: Date, default: null, select: false },

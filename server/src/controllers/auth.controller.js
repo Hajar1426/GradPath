@@ -154,3 +154,27 @@ export async function resetPassword(req, res) {
     });
     res.json({ data: { message: 'Password updated. Sign in with your new password.' } });
 }
+
+// PATCH /api/auth/me/preferences   body: { emailUpdates?, announcements? }   (the signed-in user's own settings)
+export async function updatePreferences(req, res) {
+    const changes = matchedData(req, { locations: ['body'] });
+    Object.assign(req.user.preferences, changes);
+    await req.user.save();
+    res.json({ data: req.user });
+}
+
+// POST /api/auth/change-password   body: { current, next, confirm }
+export async function changePassword(req, res) {
+    const { current, next } = matchedData(req, { locations: ['body'] });
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    if (!(await user.checkPassword(current))) {
+        throw ApiError.badRequest('Some fields are not valid', [{ field: 'current', message: 'Current password is incorrect.' }]);
+    }
+    if (current === next) {
+        throw ApiError.badRequest('Some fields are not valid', [{ field: 'next', message: 'Choose a different password.' }]);
+    }
+    user.passwordHash = await User.hashPassword(next);
+    await user.save();
+    await recordAudit({ user, actor: user, action: 'password_changed' });
+    res.json({ data: { message: 'Password changed.' } });
+}
