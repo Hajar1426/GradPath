@@ -108,7 +108,8 @@ export function applyStudentImport(roster, preview) {
             name: values.name,
             degree: normalizeDegree(values.degree),
             nationality: values.nationality || r.nationality,
-            studyLoadOverride: values.studyLoad ?? r.studyLoadOverride ?? '',
+            // A blank study-load cell keeps the current value. Saved as 'full_time' / 'part_time'.
+            studyLoadOverride: normalizeStudyLoad(values.studyLoad) || r.studyLoadOverride || '',
             notInLatestSheet: false,
             // hasAccount is kept as it was
         };
@@ -121,7 +122,7 @@ export function applyStudentImport(roster, preview) {
         email: values.email,
         degree: normalizeDegree(values.degree),
         nationality: values.nationality ?? '',
-        studyLoadOverride: values.studyLoad ?? '',
+        studyLoadOverride: normalizeStudyLoad(values.studyLoad) || '',
         hasAccount: false,
         notInLatestSheet: false,
     }));
