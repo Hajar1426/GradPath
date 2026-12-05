@@ -118,7 +118,7 @@ const EXTRA_ROUTES = {
             path: '/coordinator/requests',
             element: (
                 <Navigate
-                    to="/coordinator/offerings?tab=requests"
+                    to="/coordinator/offerings"
                     replace
                 />
             ),

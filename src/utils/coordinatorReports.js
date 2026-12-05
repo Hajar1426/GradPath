@@ -1,11 +1,9 @@
-import { ALERT_STATUS, AUTHORIZATION_STATUS, PUBLISH_STATUS } from '../data/statusValues';
+import { ALERT_STATUS, PUBLISH_STATUS } from '../data/statusValues';
 import { DEGREE_LABEL, STUDY_LOAD_LABEL, getStudyLoad } from './studyRules';
 import { AVAILABILITY_LABEL, capacityOf, computeAvailability, countAssigned } from './computeAvailability';
 import { nameOfUser } from './coordinatorHelpers';
-import { formatDate } from './formatDate';
 import { currentTerm, progressIssues } from './progressRules';
 
-const DAY = 24 * 60 * 60 * 1000;
 const arr = (value) => (Array.isArray(value) ? value : []);
 
 export const ISSUE_LABEL = {
@@ -129,7 +127,7 @@ export function capacityRows(data) {
 }
 
 // Exception report. filters: { degree, load, term } where 'all' means no filter.
-export function buildExceptions(data, filters = {}, now = Date.now()) {
+export function buildExceptions(data, filters = {}) {
     const { degree = 'all', load = 'all', term = 'all' } = filters;
     const termOk = (item) => term === 'all' || item.term === term;
     const out = [];
@@ -143,10 +141,6 @@ export function buildExceptions(data, filters = {}, now = Date.now()) {
     capacityRows(data)
         .filter((a) => a.count >= a.capacity && !a.coordinatorOverride)
         .forEach((a) => out.push({ id: `cap-${a.id}`, area: 'Capacity', item: a.name, detail: `${a.count} advisees, all ${a.capacity} slots used or more` }));
-        arr(data.courseAuthorizations)
-        .filter(termOk)
-        .filter((r) => r.status === AUTHORIZATION_STATUS.PENDING && now - new Date(r.requestedAt).getTime() > 3 * DAY)
-        .forEach((r) => out.push({ id: `auth-${r.id}`, area: 'Authorizations', item: `${r.courseCode} (${r.studentName ?? nameOfUser(data, r.studentId)})`, detail: `Pending since ${formatDate(r.requestedAt)}` }));
     arr(data.offerings)
         .filter(termOk)
         .filter((o) => o.status === PUBLISH_STATUS.PUBLISHED && Number(o.seats) === 0)
@@ -155,8 +149,8 @@ export function buildExceptions(data, filters = {}, now = Date.now()) {
 }
 
 // Sheets for the downloadable .xlsx files.
-export function exceptionSheet(data, filters, now) {
-    return [['Area', 'Item', 'What to check'], ...buildExceptions(data, filters, now).map((e) => [e.area, e.item, e.detail])];
+export function exceptionSheet(data, filters) {
+    return [['Area', 'Item', 'What to check'], ...buildExceptions(data, filters).map((e) => [e.area, e.item, e.detail])];
 }
 
 export function capacitySheet(data) {
@@ -166,12 +160,3 @@ export function capacitySheet(data) {
     ];
 }
 
-export function authorizationSheet(data) {
-    return [
-        ['Student', 'Course', 'Term', 'Reason', 'Status', 'Requested', 'Decided', 'Note'],
-        ...arr(data.courseAuthorizations).map((r) => [
-            r.studentName ?? nameOfUser(data, r.studentId), r.courseCode, r.term, r.reason, r.status,
-            formatDate(r.requestedAt), r.decidedAt ? formatDate(r.decidedAt) : '', r.note ?? '',
-        ]),
-    ];
-}

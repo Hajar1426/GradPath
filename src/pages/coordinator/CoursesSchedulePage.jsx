@@ -7,22 +7,18 @@ import EditOnly from '../../components/common/EditOnly';
 import EmptyState from '../../components/common/EmptyState';
 import WeeklySchedule from '../../components/coordinator/WeeklySchedule';
 import OfferingsPanel from './OfferingsPanel';
-import RequestsPanel from './RequestsPanel';
 import { useData } from '../../hooks/useData';
-import { useAuthorizationRequests } from '../../hooks/useAuthorizationRequests';
 import { useToast } from '../../hooks/useToast';
-import { AUTHORIZATION_STATUS, PUBLISH_STATUS } from '../../data/statusValues';
+import { PUBLISH_STATUS } from '../../data/statusValues';
 import { downloadXlsx } from '../../utils/downloadXlsx';
 
 const TABS = [
     { id: 'offerings', label: 'Offerings' },
-    { id: 'requests', label: 'Authorization requests' },
     { id: 'schedule', label: 'Schedule' },
 ];
 
 export default function CoursesSchedulePage() {
     const { data } = useData();
-    useAuthorizationRequests(); // requests from the server
     const { showToast } = useToast();
     const [params, setParams] = useSearchParams();
     const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'offerings';
@@ -30,7 +26,6 @@ export default function CoursesSchedulePage() {
     const terms = [...new Set(offerings.filter((o) => o.status !== PUBLISH_STATUS.ARCHIVED).map((o) => o.term))].sort();
     const [term, setTerm] = useState(terms[0] ?? '');
     const [showDrafts, setShowDrafts] = useState(true);
-    const pendingCount = (data.courseAuthorizations ?? []).filter((r) => r.status === AUTHORIZATION_STATUS.PENDING).length;
 
     const scheduled = offerings.filter(
         (o) => o.term === term && (o.status === PUBLISH_STATUS.PUBLISHED || (showDrafts && o.status === PUBLISH_STATUS.DRAFT)),
@@ -89,7 +84,6 @@ export default function CoursesSchedulePage() {
                             }}
                         >
                             {t.label}
-                            {t.id === 'requests' && pendingCount > 0 && <span className="tab-count" aria-label={`${pendingCount} pending`}>{pendingCount}</span>}
                         </button>
                     ))}
                 </div>
@@ -97,7 +91,6 @@ export default function CoursesSchedulePage() {
 
             <section className="panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
                 {tab === 'offerings' && <OfferingsPanel />}
-                {tab === 'requests' && <RequestsPanel />}
                 {tab === 'schedule' && (
                     <>
                         <div className="filters" style={{ marginTop: 0 }}>

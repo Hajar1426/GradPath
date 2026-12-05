@@ -9,10 +9,9 @@ import StatCard from '../../components/coordinator/StatCard';
 import { BarChart, ColumnChart } from '../../components/coordinator/Charts';
 import { DownloadIcon } from '../../components/coordinator/Icons';
 import { useData } from '../../hooks/useData';
-import { useAuthorizationRequests } from '../../hooks/useAuthorizationRequests';
 import { useDegreePlans } from '../../hooks/useDegreePlans';
 import { useToast } from '../../hooks/useToast';
-import { AUTHORIZATION_STATUS, DEGREE, STUDY_LOAD } from '../../data/statusValues';
+import { DEGREE, STUDY_LOAD } from '../../data/statusValues';
 import { DEGREE_LABEL, STUDY_LOAD_LABEL } from '../../utils/studyRules';
 import { ISSUE_LABEL, ISSUE_TONE, buildExceptions, countStudents, capacityRows, capacitySheet, studentRecords, studentsNeedingAttention } from '../../utils/coordinatorReports';
 import { STUDY_LOAD_OPTIONS } from '../../utils/coordinatorHelpers';
@@ -26,19 +25,16 @@ function list(value) {
 
 export default function StatisticsPage() {
     const { data } = useData();
-    useAuthorizationRequests(); // requests from the server
     const plans = useDegreePlans();
     const { showToast } = useToast();
     const [term, setTerm] = useState('all');
     const [program, setProgram] = useState('all');
     const [load, setLoad] = useState('all');
-    const [openedAt] = useState(() => Date.now());
 
     const allRecords = useMemo(() => studentRecords(data), [data]);
     const programs = [...new Set(allRecords.map((r) => r.program))].sort();
     const terms = [...new Set((Array.isArray(data.offerings) ? data.offerings : []).map((o) => o.term))].sort();
     const records = allRecords.filter((r) => (program === 'all' || r.program === program) && (load === 'all' || r.studyLoad === load));
-    const termOk = (item) => term === 'all' || item.term === term;
 
     // Charts
     const byProgram = programs.map((p) => ({ label: p.replace(' (program not set)', ' *'), value: allRecords.filter((r) => r.program === p && (load === 'all' || r.studyLoad === load)).length }));
@@ -76,18 +72,10 @@ const loadMax = Math.max(1, ...advisorLoad.map((a) => Math.max(a.capacity, a.val
         { id: 'advisor', label: 'Without an advisor', tone: 'orange', to: '/coordinator/students?advisor=none', action: 'View students', compute: () => ({ value: records.filter((r) => !r.advisorId).length }) },
         // Same list as the table below and the Excel report: students, not reasons.
         { id: 'attention', label: 'Need attention', tone: 'red', compute: () => ({ value: countStudents(attention), note: `${attention.length} reasons in the table below` }) },
-        {
-            id: 'requests',
-            label: 'Pending authorizations',
-            tone: 'maroon',
-            to: '/coordinator/offerings?tab=requests',
-            action: 'Review requests',
-            compute: () => ({ value: list(data.courseAuthorizations).filter(termOk).filter((r) => r.status === AUTHORIZATION_STATUS.PENDING).length }),
-        },
     ];
 
     const filters = { term, load };
-    const exceptions = buildExceptions(data, filters, openedAt).filter(
+    const exceptions = buildExceptions(data, filters).filter(
         (e) => program === 'all' || e.area !== 'Students' || records.some((r) => r.name === e.item),
     );
     const attention = studentsNeedingAttention(data, undefined, plans).filter((a) => program === 'all' || a.program === program);
