@@ -63,7 +63,7 @@ for (const { password, ...account } of DEMO_USERS) {
     );
 }
 for (const row of ROSTER) {
-    await RosterEntry.findOneAndUpdate({ email: row.email }, row, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true });
+    await RosterEntry.findOneAndUpdate({ email: row.email }, { ...row, notInLatestSheet: false }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true });
 }
 console.log(`Seeded ${DEMO_USERS.length} demo accounts and ${ROSTER.length} roster rows.`);
 await mongoose.disconnect();
