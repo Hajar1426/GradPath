@@ -242,12 +242,12 @@ curl -X POST http://localhost:5001/api/imports \
 
 The history of the coordinator's manual changes to an advisor's availability (for example, unavailable during sabbatical leave). Each change adds a line; the history cannot be edited or deleted. To undo an override, add a `removed` line.
 
-| Method | Route | Body / query | Success |
-| --- | --- | --- | --- |
-| GET | `/api/capacity-overrides` | query: `advisorId` | 200, list newest first |
-| POST | `/api/capacity-overrides` | `advisorId`*, `action`* (set, removed), `value` (available, limited, unavailable; required for `set`), `reason` (required for `set`), `by` | 201 |
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/capacity-overrides` | Signed in | query: `advisorId` | 200, list newest first |
+| POST | `/api/capacity-overrides` | Coordinator | `advisorId`*, `action`* (set, removed), `value` (available, limited, unavailable; required for `set`), `reason` (required for `set`) | 201 |
 
-`*` required. The time of the change is `createdAt`.
+`*` required. The time of the change is `createdAt`. `by` is set by the server to the signed-in coordinator's name, and each line is written to the audit log (`availability_override_set`, `availability_override_removed`). An advisor's current override is their latest line (`src/utils/overrides.js`): the app applies it to the advisor list when it opens, so the CCM Faculty page, the reports and the student advisor directory show the same thing.
 
 <details>
 <summary>Examples</summary>
@@ -256,7 +256,7 @@ Set an override:
 
 ```
 curl -X POST http://localhost:5001/api/capacity-overrides \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
   -d '{"advisorId":"adv-4","action":"set","value":"unavailable","reason":"On sabbatical leave for Term 261."}'
 ```
 

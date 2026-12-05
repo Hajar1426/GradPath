@@ -6,16 +6,25 @@ import { useData } from '../../hooks/useData';
 import { useReadOnly } from '../../hooks/useReadOnly';
 import { useSessionTimeout } from '../../hooks/useSessionTimeout';
 import { useServerCollection } from '../../hooks/useServerCollection';
+import { advisorsWithOverrides } from '../../utils/overrides';
 
 export default function AppLayout() {
     useSessionTimeout();
     const readOnly = useReadOnly();
-    const { setReadOnly } = useData();
+    const { data, setReadOnly, replaceCollection } = useData();
 
      // Collections that now come from the back end (server/)
     useServerCollection('announcements', '/announcements');
     useServerCollection('resources', '/resources');
     useServerCollection('offerings', '/offerings');
+    useServerCollection('capacityOverrides', '/capacity-overrides');
+
+    // An advisor's override comes from the latest line of the server's history,
+    // so the capacity page, the reports and the student directory all show the same thing.
+    useEffect(() => {
+        const next = advisorsWithOverrides(data.advisors ?? [], data.capacityOverrides ?? []);
+        if (next) replaceCollection('advisors', next);
+    }, [data.advisors, data.capacityOverrides, replaceCollection]);
     
     useEffect(() => {
         setReadOnly(readOnly);

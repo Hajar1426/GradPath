@@ -25,7 +25,8 @@ import {
 } from '../../utils/computeAvailability';
 import { matchesSearch } from '../../utils/matchesSearch';
 import { formatDateTime } from '../../utils/formatDate';
-import { newId, nameOfUser } from '../../utils/coordinatorHelpers';
+import { overrideTime } from '../../utils/overrides';
+import { removeOverride as removeOverrideOnServer, setOverride } from '../../api/capacityOverrides';
 
 const FILTER_OPTIONS = [
     { value: 'all', label: 'All advisors' },
@@ -62,27 +63,33 @@ export default function AdvisorCapacityPage() {
         if (advisor.userId) addNotification({ userId: advisor.userId, title: 'Your availability was updated', body, link: '/advisor/profile' });
     }
 
-    function saveOverride({ value, reason }) {
-        const override = { value, reason, by: currentUser.id, at: new Date().toISOString() };
-        updateCollection('advisors', (list) => list.map((a) => (a.id === editing.id ? { ...a, coordinatorOverride: override } : a)));
-        updateCollection('capacityOverrides', (list) => [{ id: newId('ov'), advisorId: editing.id, action: 'set', ...override }, ...list]);
-        addAuditEvent({ userId: editing.userId ?? null, actorId: currentUser.id, action: 'availability_override_set', detail: `${editing.name}: ${AVAILABILITY_LABEL[value]}` });
-        notifyAdvisor(editing, `The coordinator set your availability to ${AVAILABILITY_LABEL[value]}. Reason: ${reason}`);
-        showToast(`${editing.name} is now shown as ${AVAILABILITY_LABEL[value]}.`);
-        setEditing(null);
+    // Adds the server's copy of a history line. AppLayout then updates the advisor's override.
+    function storeLine(line) {
+        updateCollection('capacityOverrides', (list) => [line, ...list]);
     }
 
-    function removeOverride() {
+    async function saveOverride({ value, reason }) {
+        const advisor = editing;
+        try {
+            storeLine(await setOverride(advisor.id, value, reason)); // the server writes the audit line
+            notifyAdvisor(advisor, `The coordinator set your availability to ${AVAILABILITY_LABEL[value]}. Reason: ${reason}`);
+            showToast(`${advisor.name} is now shown as ${AVAILABILITY_LABEL[value]}.`);
+            setEditing(null);
+        } catch (error) {
+            showToast(`Could not save the override: ${error.message}`, 'error');
+        }
+    }
+
+    async function removeOverride() {
         const advisor = removing;
-        updateCollection('advisors', (list) => list.map((a) => (a.id === advisor.id ? { ...a, coordinatorOverride: null } : a)));
-        updateCollection('capacityOverrides', (list) => [
-            { id: newId('ov'), advisorId: advisor.id, action: 'removed', value: null, reason: 'Override removed', by: currentUser.id, at: new Date().toISOString() },
-            ...list,
-        ]);
-        addAuditEvent({ userId: advisor.userId ?? null, actorId: currentUser.id, action: 'availability_override_removed', detail: advisor.name });
-        notifyAdvisor(advisor, `The coordinator removed the availability override. You are now shown as ${AVAILABILITY_LABEL[advisor.auto]}.`);
-        showToast(`Override removed. ${advisor.name} is back to automatic availability.`);
         setRemoving(null);
+        try {
+            storeLine(await removeOverrideOnServer(advisor.id));
+            notifyAdvisor(advisor, `The coordinator removed the availability override. You are now shown as ${AVAILABILITY_LABEL[advisor.auto]}.`);
+            showToast(`Override removed. ${advisor.name} is back to automatic availability.`);
+        } catch (error) {
+            showToast(`Could not remove the override: ${error.message}`, 'error');
+        }
     }
     function saveCapacity({ capacity }) {
         const advisor = editingCapacity;
@@ -100,11 +107,12 @@ export default function AdvisorCapacityPage() {
 
     const advisorName = (id) => advisors.find((a) => a.id === id)?.name ?? id;
     const historyColumns = [
-        { key: 'at', header: 'When', sortable: true, render: (h) => formatDateTime(h.at) },
+        { key: 'at', header: 'When', sortable: true, sortValue: (h) => overrideTime(h), render: (h) => formatDateTime(overrideTime(h)) },
         { key: 'advisorId', header: 'Advisor', sortable: true, sortValue: (h) => advisorName(h.advisorId), render: (h) => advisorName(h.advisorId) },
         { key: 'value', header: 'Change', render: (h) => (h.action === 'removed' ? 'Override removed' : <AvailabilityBadge value={h.value} />) },
         { key: 'reason', header: 'Reason' },
-        { key: 'by', header: 'By', render: (h) => nameOfUser(data, h.by) },
+        // Demo lines keep a user id; lines from the server keep the coordinator's name.
+        { key: 'by', header: 'By', render: (h) => (data.users ?? []).find((u) => u.id === h.by)?.name ?? h.by ?? '—' },
     ];
     const openHistory = open ? history.filter((h) => h.advisorId === open.id) : [];
 
