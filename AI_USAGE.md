@@ -96,6 +96,20 @@
 
 **What I can explain:** the schemas and unique indexes, plan versions, the catalog check, input validation and status codes, and the Postman tests.
 
+#### Member: Leen Alhelal – 202360550 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (`claude-opus-5-5`), claude.ai.
+
+**Purposes:** Claude guided me step by step through setting up my `.env`, connecting to our Atlas cluster and running the server, and explained how the request goes through the route, validators, controller and model. It then wrote the first version of my back-end files (the Advisor and Student models, validators, controllers and routes, and the demo data seed); I created each file myself on feature branches, asked it to explain the parts I did not understand, and committed each file separately. It also helped me resolve a merge conflict in `server/src/routes/index.js`, and it found and fixed a bug in its own validators (sending `null` to unassign an advisor was ignored). It wrote the Postman collection and the README section for my routes. I tested every route by hand in Postman as the coordinator, advisor and student (success cases, 400, 401, 403, 404 and 409), then ran the collection with the Collection Runner: 34 requests, 45 checks, 0 failed. I kept the database password and `.env` values out of the conversation; the tokens that appear belong to the demo accounts on my local server.
+
+**Parts of the deliverable affected:** `server/src/models/Advisor.js` and `Student.js`, `server/src/validators/advisors.validators.js` and `students.validators.js`, `server/src/controllers/advisors.controller.js` and `students.controller.js`, `server/src/routes/advisors.routes.js` and `students.routes.js`, `server/src/routes/index.js`, `server/src/seed/seedAdvising.js`, `server/package.json`, `docs/GradPath.advising.postman_collection.json`, my section of `README.md`, and this file.
+
+**Usage Log IDs (Part C):** P5-L1.
+
+**What I can explain:** how a request moves through routes, validators, controller and model; why fields are validated twice; why `matchedData` keeps unknown fields out; how `requireAuth` and `requireRole` protect each route; why an advisor only sees their own students and gets 404 for someone else's; why the server counts students with one `aggregate` query; and what each Postman test checks.
+
 ### Phase 6 – Deployment
 
 #### Member: Hajar alboali – 202333510 – Team Member
@@ -131,6 +145,20 @@
 
 ---
 
+#### Member: Leen Alhelal – 202360550 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (`claude-opus-5-5`), claude.ai.
+
+**Purposes:** Claude wrote the first version of the changes that connect my advisor and student pages to the API and explained them. The advisor directory and profiles, the advisor home, My Students and the student dashboard now load from the database, and the edit profile page saves through the API. When the team decided to drop annual reports, Claude helped me find every place that used them, and I removed the report pages and every link and data file that used them. I tested as the student and the advisor in the browser (including that a saved profile is still there after a reload), and `npm run lint` passes.
+
+**Parts of the deliverable affected:** `src/api/advising.js`, `src/hooks/useServerAdvising.js`, `src/components/layout/AppLayout.jsx`, the advisor directory, advisor profile and edit profile pages, and the removal of annual reports (`src/routes.jsx`, `src/utils/roles.js`, `AdvisorHomePage.jsx`, `AdvisorAlertsPage.jsx`, `StudentDashboardPage.jsx`, `StudentProfilePage.jsx`, `src/data/`).
+
+**Usage Log IDs (Part C):** P6-L1.
+
+**What I can explain:** how the pages load advisors and students after sign in, why people are matched by email so demo ids like `adv-1` still work, why a student loads only `/students/me`, and why the profile is saved on the server before the screen changes.
+
 ## Part C – AI Usage Log
 
 | ID | Member | Tool (model) | Date(s) | Purpose                                                                                                                                                                                            | Part of deliverable affected | What you changed and how you verified it | Evidence file |
@@ -154,7 +182,8 @@
 | P6-H3 | Hajar Alboali | Claude | 5 Dec | Prepare and guide the deployment: serve the built front end from the API, the `DEMO_LINKS` setting, MongoDB Atlas network access, the Render service and its environment variables; README live-site and limitations text and this declaration | `server/src/app.js`, `server/src/config/env.js`, `server/src/controllers/auth.controller.js`, `server/src/controllers/users.controller.js`, `server/.env.example`, `README.md`, `AI_USAGE.md` | I typed the production settings into Render myself, then tested the live site on my computer and phone: sign in as each role, sign up, activate, forgot and reset password, the administrator pages and the audit log. I fixed `CLIENT_ORIGIN` after I saw the real address. | Attach complete, unedited P6-H3 Claude conversation |
 | P6-H4 | Hajar Alboali | Claude | 5 Dec | Explain and fix problems found on the live site: the seed resetting `hasAccount`, notify every administrator when a student signs up or activates (with a link that opens that account), the duplicate Action column in the audit log; write the deployment, sign-up flow and known limitations sections of the README | `server/src/seed/seedUsers.js`, `server/src/utils/audit.js`, `server/src/controllers/auth.controller.js`, `src/pages/admin/UserAccountsPage.jsx`, `src/pages/admin/AuditLogPage.jsx`, `README.md` | I checked in Atlas which roster rows were wrong and repaired them, then ran the sign-up and activation flow on the live site and checked the administrator's notifications, the link to the account and the audit lines. Lint passes. Each fix went through its own pull request. | Attach complete, unedited P6-H4 Claude conversation |
 | P6-Z1 | Zainab Aljarrash | Claude (`claude-opus-5-5`) | 5 Dec | Connect my plan pages to the API; add feedback and version history | Front-end files in my Phase 6 entry | Ran lint and tested the full plan flow locally and on the live site. | Attach complete, unedited P6-Z1 Claude conversation and artifacts |
-
+| P5-L1 | Leen Alhelal | Claude (`claude-opus-5-5`) | 5 Dec | Set up and run the back end; write and explain my advisors and students API, the demo seed, the Postman collection and README section; Git help with a merge conflict | Back-end files in my Phase 5 entry | Created and committed each file myself, tested every route by hand in Postman as each role, then ran the collection: 34 requests, 45 checks, 0 failed. | Attach complete, unedited P5-L1 Claude conversation and artifacts |
+| P6-L1 | Leen Alhelal | Claude (`claude-opus-5-5`) | 5 Dec | Connect my advisor and student pages to the API; remove annual reports; make the advisor's degree plan page view-only | Front-end files in my Phase 6 entry | Ran `npm run lint` and tested the pages in the browser as the student and advisor, locally and on the live site, including that a saved profile stays after reloading. | Same conversation as P5-L1 (attach once) |
 ---
 
 ## Team Statement
