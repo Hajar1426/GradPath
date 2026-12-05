@@ -4,6 +4,9 @@ import announcementsRoutes from './announcements.routes.js';
 import resourcesRoutes from './resources.routes.js';
 import importsRoutes from './imports.routes.js';
 import authRoutes from './auth.routes.js';
+import usersRoutes from './users.routes.js';
+import auditEventsRoutes from './auditEvents.routes.js';
+import notificationsRoutes from './notifications.routes.js';
 
 const router = Router();
 
@@ -17,7 +20,9 @@ router.use('/announcements', announcementsRoutes);
 router.use('/resources', resourcesRoutes);
 router.use('/imports', importsRoutes);
 router.use('/auth', authRoutes);
-// router.use('/users', usersRoutes);
+router.use('/users', usersRoutes);
+router.use('/audit-events', auditEventsRoutes);
+router.use('/notifications', notificationsRoutes);
 // router.use('/degree-plans', degreePlansRoutes);
 // router.use('/annual-reports', annualReportsRoutes);
 // router.use('/offerings', offeringsRoutes);
