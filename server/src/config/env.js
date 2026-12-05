@@ -16,4 +16,7 @@ export const env = {
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
     clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
     isProduction: process.env.NODE_ENV === 'production',
+    // There is no real email service, so the API hands the activation and reset codes back to the page
+    // ("Open email (demo)"). Switched on outside production, and in production only when DEMO_LINKS=true.
+    showDemoCodes: process.env.NODE_ENV !== 'production' || process.env.DEMO_LINKS === 'true',
 };

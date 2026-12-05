@@ -12,7 +12,7 @@ const RESET_LINK_MINUTES = 60;
 
 // No real email is sent in this prototype. Outside production the API returns the code in the
 // response, so the front end can show the "Open email (demo)" button. In production it never does.
-const demoOnly = (key, value) => (env.isProduction ? {} : { [key]: value });
+const demoOnly = (key, value) => (env.showDemoCodes ? { [key]: value } : {});
 
 // POST /api/auth/login   body: { email, password }
 export async function login(req, res) {

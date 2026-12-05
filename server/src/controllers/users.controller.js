@@ -9,7 +9,7 @@ import { generateCode } from '../utils/codes.js';
 
 const RESET_LINK_MINUTES = 60;
 // No real email is sent. Outside production the API returns the code so the "Open email (demo)" button works.
-const demoOnly = (key, value) => (env.isProduction ? {} : { [key]: value });
+const demoOnly = (key, value) => (env.showDemoCodes ? { [key]: value } : {});
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 async function findUserOr404(id) {
