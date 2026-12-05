@@ -50,7 +50,10 @@ const fieldRules = (optional) => {
         body('capacity').optional()
             .isInt({ min: 0, max: 20 }).withMessage('Capacity must be a whole number from 0 to 20')
             .toInt(),
-        body('userId').optional({ values: 'null' }).isMongoId().withMessage('Invalid user id'),
+        // May be left out, sent as null (to unlink), or a valid id.
+        body('userId').optional()
+            .custom((v) => v === null || (typeof v === 'string' && /^[a-f\d]{24}$/i.test(v)))
+            .withMessage('Invalid user id'),
     ];
 };
 

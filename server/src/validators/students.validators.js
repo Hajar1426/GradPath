@@ -23,7 +23,10 @@ const fieldRules = (optional) => {
     const opt = (chain) => (optional ? chain.optional() : chain);
     return [
         opt(body('userId')).isMongoId().withMessage('Invalid user id'),
-        body('advisorId').optional({ values: 'null' }).isMongoId().withMessage('Invalid advisor id'),
+        // May be left out, sent as null (to unassign), or a valid id.
+        body('advisorId').optional()
+            .custom((v) => v === null || (typeof v === 'string' && /^[a-f\d]{24}$/i.test(v)))
+            .withMessage('Invalid advisor id'),
         text(opt(body('name')), 'Name', 100),
         opt(body('email'))
             .isString().withMessage('Email is required').bail()
