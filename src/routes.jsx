@@ -41,8 +41,6 @@ import AdvisorHomePage from './pages/advisor/AdvisorHomePage';
 import AdvisorEditProfilePage from './pages/advisor/AdvisorEditProfilePage';
 import MyStudentsPage from './pages/advisor/MyStudentsPage';
 import AdvisorStudentDetailPage from './pages/advisor/AdvisorStudentDetailPage';
-import AdvisorReportsPage from './pages/advisor/AdvisorReportsPage';
-import AdvisorReportReviewPage from './pages/advisor/AdvisorReportReviewPage';
 import AdvisorAlertsPage from './pages/advisor/AdvisorAlertsPage';
 import StudentDashboardPage from './pages/student/StudentDashboardPage';
 import DegreePlanBuilderPage from './pages/student/DegreePlanBuilderPage';
@@ -60,7 +58,6 @@ const PAGES = {
     '/advisor': AdvisorHomePage,
     '/advisor/profile': AdvisorEditProfilePage,
     '/advisor/students': MyStudentsPage,
-    '/advisor/reports': AdvisorReportsPage,
     '/advisor/alerts': AdvisorAlertsPage,
     '/student': StudentDashboardPage,
     '/student/profile': StudentProfilePage,
@@ -97,10 +94,6 @@ const EXTRA_ROUTES = {
         {
             path: '/advisor/students/:userId',
             element: <AdvisorStudentDetailPage />,
-        },
-        {
-            path: '/advisor/reports/:id',
-            element: <AdvisorReportReviewPage />,
         },
         {
             path: '/advisor/plans/:id',

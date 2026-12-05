@@ -8,12 +8,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useStudentInfo } from '../../hooks/useStudentInfo';
 import { useAnnouncementCount } from '../../hooks/useAnnouncementCount';
-import { PLAN_STATUS, PUBLISH_STATUS, REPORT_RATING, REPORT_STATUS, ROLES } from '../../data/statusValues';
-import { academicCalendar } from '../../data/academicCalendar';
+import { PLAN_STATUS, PUBLISH_STATUS, ROLES } from '../../data/statusValues';
 import { STUDY_LOAD_LABEL, getMinCourses, getStudyLoad } from '../../utils/studyRules';
 import { CURRENT_TERM, completedCourses, creditsOf, planOf, plannedCourses } from '../../utils/advisorHelpers';
-import { greeting, todayIso } from '../../utils/dateHelpers';
-import { formatDate } from '../../utils/formatDate';
+import { greeting } from '../../utils/dateHelpers';
 
 // Student home page (Figma: "Student view - Home Page").
 export default function StudentDashboardPage() {
@@ -41,10 +39,6 @@ export default function StudentDashboardPage() {
     );
     const withoutSection = thisTerm.filter((code) => !myOfferings.some((o) => o.courseCode === code));
 
-    // Annual report (Member 2): this year's report, if any.
-    const report = (data.annualReports ?? []).find((r) => r.studentId === currentUser?.id);
-    const reportDue = academicCalendar.find((d) => d.id === 'cal-1' && d.date >= todayIso());
-
     // "Needs your attention": built from the data each time, so items disappear once they are done.
     const todo = [];
     if (!advisor) {
@@ -65,11 +59,6 @@ export default function StudentDashboardPage() {
             to: '/student/plan',
             action: 'Add courses',
         });
-    }
-    if (report?.status === REPORT_STATUS.EVALUATED && report.evaluation?.rating !== REPORT_RATING.SATISFACTORY) {
-        todo.push({ id: 'report', tone: 'danger', text: `Your annual report needs follow-up: ${report.evaluation.actionPlan || report.evaluation.comments}`, to: '/student/reports', action: 'View report' });
-    } else if (!report && reportDue) {
-        todo.push({ id: 'report', tone: 'info', text: `Your annual progress report is due on ${formatDate(reportDue.date)}.`, to: '/student/reports', action: 'Write report' });
     }
 
     const tiles = [
