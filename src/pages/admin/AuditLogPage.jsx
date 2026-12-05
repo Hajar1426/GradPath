@@ -37,7 +37,6 @@ export default function AuditLogPage() {
 
     const columns = [
         { key: 'at', header: 'When', sortable: true, render: (e) => formatDateTime(e.at) },
-        { key: 'label', header: 'Action', sortable: true },
         {
             key: 'userName',
             header: 'Account',
@@ -59,7 +58,8 @@ export default function AuditLogPage() {
                     {e.detail && <span className="cell__sub">{e.detail}</span>}
                 </>
             ),
-        },    ];
+        },
+    ];
 
     return (
         <main className="page">
