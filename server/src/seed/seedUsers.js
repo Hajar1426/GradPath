@@ -54,6 +54,7 @@ if (env.isProduction) {
 }
 
 await connectDB(env.mongoUri);
+await RosterEntry.syncIndexes(); // makes the database indexes match the model (an empty student number is allowed)
 for (const { password, ...account } of DEMO_USERS) {
     await User.findOneAndUpdate(
         { email: account.email },
