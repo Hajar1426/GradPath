@@ -10,6 +10,7 @@ import { Announcement } from '../models/Announcement.js';
 import { Resource } from '../models/Resource.js';
 import { ImportRecord } from '../models/ImportRecord.js';
 import { CapacityOverride } from '../models/CapacityOverride.js';
+import { Offering } from '../models/Offering.js';
 
 const SEED_DIR = path.resolve(import.meta.dirname, '../../seed-data');
 
@@ -19,6 +20,7 @@ const SEEDS = [
     { model: Resource, file: 'resources.json' }, // Member 4
     { model: ImportRecord, file: 'imports.json' }, // Member 4
     { model: CapacityOverride, file: 'capacityOverrides.json' }, // Member 4
+    { model: Offering, file: 'offerings.json' }, // Member 4
 ];
 
 try {
