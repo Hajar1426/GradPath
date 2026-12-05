@@ -129,9 +129,9 @@
 
 We confirm that this declaration is complete and accurate. We take full responsibility for our submission, including AI-assisted parts, and understand that AI errors are not an excuse. We understand that a missing declaration results in a grade of zero, and that a false or incomplete declaration is an academic integrity violation.
 
-| Member name | KFUPM ID | Signature | Date |
-|---|---|---|---|
-| Zainab Aljarrash | 202347030 | ZainabJ | 14 Nov |
-| Hajar Alboali | 202333510 | Hajar | 14 Nov |
-| Leen Alhelal | 202360550 | LeenH | 14 Nov |
-| Maha Alsubaie | 202340830 | Maha | 14 Nov |
+| Member name | KFUPM ID | Signature | Date    |
+|---|---|---|---------|
+| Zainab Aljarrash | 202347030 | ZainabJ | Dec 5th |
+| Hajar Alboali | 202333510 | Hajar | Dec 5th  |
+| Leen Alhelal | 202360550 | LeenH | Dec 5th |
+| Maha Alsubaie | 202340830 | Maha | Dec 5th |
