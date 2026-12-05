@@ -2,13 +2,13 @@
 
 ## Part A – Team Information
 
-| Field | Value |
-|---|---|
-| Team numbers | Group 2 |
-| Section | F12 |
-| Project title | Grad Path |
-| Phase | 4, 5 and 6 |
-| Submission date | 14 November 2026 |
+| Field | Value           |
+|---|-----------------|
+| Team numbers | Group 2         |
+| Section | F12             |
+| Project title | Grad Path       |
+| Phase | 4, 5 and 6      |
+| Submission date | 5 December 2026 |
 
 ---
 
@@ -90,11 +90,11 @@
 
 **Tools and models:** Claude (claude.ai).
 
-**Purposes:** I used Claude to connect the front end to my back-end routes (sign in, sign up, activation, forgot and reset password, the administrator pages, notifications and the settings page), to prepare the API to serve the built front end in production, and to guide me step by step through deploying on Render with MongoDB Atlas. Claude wrote the first version of the changed files; I applied them on feature branches, read them with Claude until I could explain them, and tested the result in the browser as the student, administrator and dean, and then on the live site on my computer and my phone. I typed the production settings (`MONGODB_URI`, a new `JWT_SECRET`, `CLIENT_ORIGIN`, `NODE_ENV`, `DEMO_LINKS`) into Render myself and kept their values out of the conversations. We have no email service, so the live site shows the activation and reset links on the page (`DEMO_LINKS=true`); I know this lets anyone who knows an email reset that account, and I listed it as a known limitation.
+**Purposes:** I used Claude to connect the front end to my back-end routes (sign in, sign up, activation, forgot and reset password, the administrator pages, notifications and the settings page), to prepare the API to serve the built front end in production, and to guide me step by step through deploying on Render with MongoDB Atlas. Claude wrote the first version of the changed files; I applied them on feature branches, read them with Claude until I could explain them, and tested the result in the browser as the student, administrator and dean, and then on the live site on my computer and my phone. I typed the production settings (`MONGODB_URI`, a new `JWT_SECRET`, `CLIENT_ORIGIN`, `NODE_ENV`, `DEMO_LINKS`) into Render myself and kept their values out of the conversations. We have no email service, so the live site shows the activation and reset links on the page (`DEMO_LINKS=true`); I know this lets anyone who knows an email reset that account, and I listed it as a known limitation. While testing the live site I asked Claude to explain and fix three problems I found (the seed script setting `hasAccount` back to false, no notification to the administrator when a student signs up, and a duplicate column in the audit log), and to write the deployment, sign-up flow and known limitations sections of the README.
 
-**Parts of the deliverable affected:** `src/api/client.js`, `src/context/AuthContext.jsx`, `src/hooks/useApiList.js`, `src/hooks/useNotifications.js`, the sign in, sign up, activation, forgot password, reset password and settings pages, the administrator pages (dashboard, user accounts, add user, audit log, security settings), `server/src/app.js`, `server/src/config/env.js`, the auth and users controllers, `server/.env.example`, `README.md` and this file.
+**Parts of the deliverable affected:** `src/api/client.js`, `src/context/AuthContext.jsx`, `src/hooks/useApiList.js`, `src/hooks/useNotifications.js`, the sign in, sign up, activation, forgot password, reset password and settings pages, the administrator pages (dashboard, user accounts, add user, audit log, security settings), `server/src/app.js`, `server/src/config/env.js`, `server/src/utils/audit.js`, `server/src/seed/seedUsers.js`, `src/pages/admin/AuditLogPage.jsx`, the auth and users controllers, `server/.env.example`, `README.md` and this file.
 
-**Usage Log IDs (Part C):** P6-H1, P6-H2, P6-H3.
+**Usage Log IDs (Part C):** P6-H1, P6-H2, P6-H3, P6-H4.
 
 **What I can explain:** how the front end sends the sign-in token with every request and signs the user out when it expires, how the page keeps its demo user in step with the database user, why the API serves the `dist` folder in production, what each environment variable does, why `JWT_SECRET` must be new in production, why Atlas needs to allow Render's addresses, and what the `DEMO_LINKS` setting changes and why it is a risk.
 
@@ -122,6 +122,7 @@
 | P6-H1 | Hajar Alboali | Claude | 5 Dec | Connect the sign in, sign up, activation, forgot and reset password pages and the administrator pages (dashboard, user accounts, add user, audit log, security settings) to the API | `src/api/client.js`, `src/context/AuthContext.jsx`, `src/hooks/useApiList.js`, the common and administrator pages, `server/src/controllers/auth.controller.js` (resend activation) | I applied the files on `feature/connect-auth`, ran `npm run lint` and `npm run build`, and tested every page in the browser against my API: wrong password, pending account, sign out, expired token, disable and role change, duplicate email and the audit lines. | Attach complete, unedited P6-H1 Claude conversation |
 | P6-H2 | Hajar Alboali | Claude | 5 Dec | Connect the notifications and settings pages (change password, notification preferences) to the API | `src/hooks/useNotifications.js`, `src/pages/common/SettingsPage.jsx` | I checked that read and read-all stay saved after a reload, that a wrong current password is refused by the server, and that preferences persist. Notifications created by other members' pages still stay in the browser, and I listed that as a known limitation. | Attach complete, unedited P6-H2 Claude conversation |
 | P6-H3 | Hajar Alboali | Claude | 5 Dec | Prepare and guide the deployment: serve the built front end from the API, the `DEMO_LINKS` setting, MongoDB Atlas network access, the Render service and its environment variables; README live-site and limitations text and this declaration | `server/src/app.js`, `server/src/config/env.js`, `server/src/controllers/auth.controller.js`, `server/src/controllers/users.controller.js`, `server/.env.example`, `README.md`, `AI_USAGE.md` | I typed the production settings into Render myself, then tested the live site on my computer and phone: sign in as each role, sign up, activate, forgot and reset password, the administrator pages and the audit log. I fixed `CLIENT_ORIGIN` after I saw the real address. | Attach complete, unedited P6-H3 Claude conversation |
+| P6-H4 | Hajar Alboali | Claude | 5 Dec | Explain and fix problems found on the live site: the seed resetting `hasAccount`, notify every administrator when a student signs up or activates (with a link that opens that account), the duplicate Action column in the audit log; write the deployment, sign-up flow and known limitations sections of the README | `server/src/seed/seedUsers.js`, `server/src/utils/audit.js`, `server/src/controllers/auth.controller.js`, `src/pages/admin/UserAccountsPage.jsx`, `src/pages/admin/AuditLogPage.jsx`, `README.md` | I checked in Atlas which roster rows were wrong and repaired them, then ran the sign-up and activation flow on the live site and checked the administrator's notifications, the link to the account and the audit lines. Lint passes. Each fix went through its own pull request. | Attach complete, unedited P6-H4 Claude conversation |
 
 ---
 
