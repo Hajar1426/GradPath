@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PageHeader from '../../components/layout/PageHeader';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
@@ -6,6 +6,7 @@ import ConfirmationDialog from '../../components/common/ConfirmationDialog';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
+import { api } from '../../api/client';
 
 function Section({ title, description, children }) {
     return (
@@ -34,32 +35,39 @@ function AccountSection() {
 }
 
 function PasswordSection() {
-    const { currentUser } = useAuth();
-    const { updateCollection, addAuditEvent } = useData();
     const { showToast } = useToast();
     const [form, setForm] = useState({ current: '', next: '', confirm: '' });
     const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
 
     function setField(field, value) {
         setForm((prev) => ({ ...prev, [field]: value }));
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         const found = {};
-        if (form.current !== currentUser.password) found.current = 'Current password is incorrect.';
+        if (!form.current) found.current = 'Enter your current password.';
         if (form.next.length < 8) found.next = 'Password must be at least 8 characters.';
         else if (form.next === form.current) found.next = 'Choose a different password.';
         if (form.confirm !== form.next) found.confirm = 'Passwords do not match.';
         setErrors(found);
         if (Object.keys(found).length > 0) return;
 
-        updateCollection('users', (list) =>
-            list.map((u) => (u.id === currentUser.id ? { ...u, password: form.next } : u)),
-        );
-        addAuditEvent({ userId: currentUser.id, action: 'password_changed' });
-        setForm({ current: '', next: '', confirm: '' });
-        showToast('Password changed.');
+        setSaving(true);
+        try {
+            // The server checks the current password and records the audit event.
+            await api.post('/auth/change-password', form);
+            setForm({ current: '', next: '', confirm: '' });
+            showToast('Password changed.');
+        } catch (error) {
+            const fromServer = {};
+            (error.details ?? []).forEach((d) => { fromServer[d.field] = d.message; });
+            if (Object.keys(fromServer).length > 0) setErrors(fromServer);
+            else showToast(error.message);
+        } finally {
+            setSaving(false);
+        }
     }
 
     return (
@@ -71,7 +79,7 @@ function PasswordSection() {
                        onChange={(e) => setField('next', e.target.value)} />
                 <Input label="Confirm new password" type="password" value={form.confirm} error={errors.confirm}
                        onChange={(e) => setField('confirm', e.target.value)} />
-                <Button type="submit">Change password</Button>
+                <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Change password'}</Button>
             </form>
         </Section>
     );
@@ -87,16 +95,28 @@ function PreferencesSection() {
         ...currentUser.preferences,
     });
 
+    // Show what the database holds, in case it was changed on another device.
+    useEffect(() => {
+        api.get('/auth/me')
+            .then((body) => body.data.preferences && setForm((prev) => ({ ...prev, ...body.data.preferences })))
+            .catch(() => {});
+    }, []);
+
     function setPref(field, value) {
         setForm((prev) => ({ ...prev, [field]: value }));
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
-        updateCollection('users', (list) =>
-            list.map((u) => (u.id === currentUser.id ? { ...u, preferences: form } : u)),
-        );
-        showToast('Preferences saved.');
+        try {
+            await api.patch('/auth/me/preferences', form);
+            updateCollection('users', (list) =>
+                list.map((u) => (u.id === currentUser.id ? { ...u, preferences: form } : u)),
+            );
+            showToast('Preferences saved.');
+        } catch (error) {
+            showToast(error.message);
+        }
     }
 
     return (
