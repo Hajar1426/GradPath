@@ -6,6 +6,16 @@ import { toJSONPlugin } from '../utils/toJSON.js';
 // The front end reads the Excel file and sends the counts here; the time of the import is createdAt.
 const count = { type: Number, min: 0, default: 0 };
 
+// A row of the file that was not saved, and why (shown on the import result page).
+const issueSchema = new mongoose.Schema(
+    {
+        rowNumber: { type: Number, min: 1, required: true },
+        status: { type: String, enum: ['invalid', 'duplicate'], required: true },
+        problems: { type: [{ type: String, maxlength: 300 }], default: [] },
+    },
+    { _id: false },
+);
+
 const importSchema = new mongoose.Schema(
     {
         fileName: { type: String, required: true, trim: true, maxlength: 255 },
@@ -17,6 +27,8 @@ const importSchema = new mongoose.Schema(
             invalid: count,
         },
         notInSheet: count,
+        issues: { type: [issueSchema], default: [] },
+        by: { type: String, trim: true, default: '' }, // the coordinator's name, set by the server
     },
     { timestamps: true },
 );

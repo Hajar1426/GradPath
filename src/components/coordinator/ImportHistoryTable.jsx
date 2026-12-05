@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import DataTable from '../common/DataTable';
 import { formatDateTime } from '../../utils/formatDate';
 import { IMPORT_KINDS } from '../../utils/importRules';
+import { importTime } from '../../utils/coordinatorHelpers';
 
 export default function ImportHistoryTable({ history, nameOf }) {
     const columns = [
@@ -16,7 +17,7 @@ export default function ImportHistoryTable({ history, nameOf }) {
                 </>
             ),
         },
-        { key: 'at', header: 'Imported', sortable: true, render: (h) => formatDateTime(h.at) },
+        { key: 'at', header: 'Imported', sortable: true, sortValue: (h) => importTime(h), render: (h) => formatDateTime(importTime(h)) },
         { key: 'by', header: 'By', render: (h) => nameOf(h.by) },
         {
             key: 'summary',
@@ -24,7 +25,7 @@ export default function ImportHistoryTable({ history, nameOf }) {
             render: (h) => `${h.summary.new} / ${h.summary.updated} / ${h.summary.duplicate} / ${h.summary.invalid}`,
         },
     ];
-    const rows = [...history].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const rows = [...history].sort((a, b) => String(importTime(b)).localeCompare(String(importTime(a))));
     return (
         <DataTable
             caption="Import history"

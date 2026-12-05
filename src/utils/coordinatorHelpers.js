@@ -16,6 +16,13 @@ export function nameOfUser(data, userId) {
     return (data.users ?? []).find((u) => u.id === userId)?.name ?? 'Student ' + String(userId).replace(/^u-student-/, '#');
 }
 
+// The import history keeps the time as `at` in the demo data and `createdAt` from the server,
+// and "by" as a demo user id or, from the server, the coordinator's name.
+export const importTime = (h) => h.at ?? h.createdAt;
+export function importedBy(data, by) {
+    return (data.users ?? []).find((u) => u.id === by)?.name ?? (by || '—');
+}
+
 // Dean and chairperson read what is sent to the coordinator.
 export function audienceRole(role) {
     return role === ROLES.DEAN || role === ROLES.CHAIRPERSON ? ROLES.COORDINATOR : role;

@@ -11,7 +11,6 @@ import FileDropzone from '../../components/coordinator/FileDropzone';
 import ImportSummary from '../../components/coordinator/ImportSummary';
 import ImportPreviewTable from '../../components/coordinator/ImportPreviewTable';
 import ImportHistoryTable from '../../components/coordinator/ImportHistoryTable';
-import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 import { IMPORT_ROW_STATUS } from '../../data/statusValues';
@@ -25,7 +24,9 @@ import {
     offeringImportRows,
     summarize,
 } from '../../utils/importRules';
-import { newId, nameOfUser } from '../../utils/coordinatorHelpers';
+import { importedBy } from '../../utils/coordinatorHelpers';
+import { saveImportRecord } from '../../api/imports';
+import { useServerCollection } from '../../hooks/useServerCollection';
 import { fetchOfferings, importOfferings } from '../../api/offerings';
 
 const PREVIEW_FIELDS = {
@@ -52,8 +53,8 @@ const PREVIEW_FIELDS = {
 const MAX_SIZE = 5 * 1024 * 1024;
 
 export default function RecordImportPage() {
-    const { currentUser } = useAuth();
-    const { data, updateCollection, replaceCollection, addAuditEvent } = useData();
+    const { data, updateCollection, replaceCollection } = useData();
+    useServerCollection('imports', '/imports'); // the history from the server
     const { showToast } = useToast();
     const navigate = useNavigate();
     const [kind, setKind] = useState('students');
@@ -128,26 +129,20 @@ export default function RecordImportPage() {
                 return;
             }
         }
-        const id = newId('imp');
         const issues = preview
             .filter((p) => p.status === IMPORT_ROW_STATUS.INVALID || p.status === IMPORT_ROW_STATUS.DUPLICATE)
             .map((p) => ({ rowNumber: p.rowNumber, status: p.status, problems: p.problems }));
-        updateCollection('imports', (list) => [
-            { id, fileName, kind, at: new Date().toISOString(), by: currentUser.id, summary, notInSheet, issues },
-            ...list,
-        ]);
-        // The server writes the audit line for offerings itself.
-        if (kind === 'students') {
-            addAuditEvent({
-                userId: null,
-                actorId: currentUser.id,
-                action: 'student_list_imported',
-                detail: `${fileName}: ${summary.new} new, ${summary.updated} updated`,
-            });
-        }
         setConfirming(false);
-        showToast(`Import finished: ${usable} rows saved.`);
-        navigate(`/coordinator/import/result?id=${id}`);
+        try {
+            // The history line is saved on the server, which also writes the audit line.
+            const saved = await saveImportRecord({ fileName, kind, summary, notInSheet, issues });
+            updateCollection('imports', (list) => [saved, ...list]);
+            showToast(`Import finished: ${usable} rows saved.`);
+            navigate(`/coordinator/import/result?id=${saved.id}`);
+        } catch (error) {
+            // The rows are already saved; only the history line is missing.
+            showToast(`The rows were saved, but the import history could not be updated: ${error.message}`, 'error');
+        }
     }
 
     const kindInfo = IMPORT_KINDS[kind];
@@ -261,7 +256,7 @@ export default function RecordImportPage() {
             </EditOnly>
 
             <h2 className="section-title">Import history</h2>
-            <ImportHistoryTable history={data.imports ?? []} nameOf={(id) => nameOfUser(data, id)} />
+            <ImportHistoryTable history={data.imports ?? []} nameOf={(by) => importedBy(data, by)} />
         </main>
     );
 }
