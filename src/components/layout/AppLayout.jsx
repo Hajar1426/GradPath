@@ -6,6 +6,7 @@ import { useData } from '../../hooks/useData';
 import { useReadOnly } from '../../hooks/useReadOnly';
 import { useSessionTimeout } from '../../hooks/useSessionTimeout';
 import { useServerCollection } from '../../hooks/useServerCollection';
+import { useServerAdvising } from '../../hooks/useServerAdvising';
 import { advisorsWithOverrides } from '../../utils/overrides';
 
 export default function AppLayout() {
@@ -18,6 +19,7 @@ export default function AppLayout() {
     useServerCollection('resources', '/resources');
     useServerCollection('offerings', '/offerings');
     useServerCollection('capacityOverrides', '/capacity-overrides');
+    useServerAdvising(); // advisors and students (Member 2)
 
     // An advisor's override comes from the latest line of the server's history,
     // so the capacity page, the reports and the student directory all show the same thing.
