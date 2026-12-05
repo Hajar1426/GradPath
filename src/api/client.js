@@ -5,17 +5,31 @@
 //   const { data } = await api.get('/announcements?status=published');
 //   await api.post('/announcements', { title, body, audience });
 
+// The sign-in token is kept in the browser and sent with every request.
+const TOKEN_KEY = 'gradpath-token';
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token);
+export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+
 async function request(method, path, body) {
     const isForm = body instanceof FormData; // a file upload: the browser sets the headers itself
     const res = await fetch(`/api${path}`, {
         method,
-        headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+        headers: {
+            ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+            ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+        },
         body: body && !isForm ? JSON.stringify(body) : body,
     });
 
     if (res.status === 204) return { data: null };
 
     const json = await res.json().catch(() => ({}));
+    if (res.status === 401 && getToken() && path !== '/auth/login') {
+        // The token expired or the account was disabled: tell the app to sign the user out.
+        clearToken();
+        window.dispatchEvent(new Event('gradpath:signed-out'));
+    }
     if (!res.ok) {
         const error = new Error(json.error?.message ?? `Request failed (${res.status})`);
         error.status = res.status;

@@ -1,21 +1,21 @@
 import { Link } from 'react-router-dom';
 import PageHeader from '../../components/layout/PageHeader';
 import { useAuth } from '../../hooks/useAuth';
-import { useData } from '../../hooks/useData';
+import { useApiList } from '../../hooks/useApiList';
 import { ACCOUNT_STATUS } from '../../data/statusValues';
 import { formatDateTime } from '../../utils/formatDate';
 import { labelFor } from '../../utils/auditLabels';
 
 export default function AdminDashboardPage() {
     const { currentUser } = useAuth();
-    const { data } = useData();
-    const users = data.users;
-    const roster = data.studentRoster ?? [];
-    const recent = (data.auditEvents ?? []).slice(0, 5);
+    // Everything on this page comes from the database through the back end.
+    const { items: users } = useApiList('/users?limit=200');
+    const { total: rosterTotal } = useApiList('/roster?limit=1');
+    const { total: rosterWithAccount } = useApiList('/roster?hasAccount=true&limit=1');
+    const { items: recent } = useApiList('/audit-events?limit=5');
 
     const count = (status) => users.filter((u) => u.status === status).length;
     const pending = count(ACCOUNT_STATUS.PENDING);
-    const nameOf = (id) => users.find((u) => u.id === id)?.name ?? 'Unknown user';
 
     const stats = [
         { label: 'All users', value: users.length, to: '/admin/users' },
@@ -43,7 +43,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <p className="hint">
-                Approved students with an account: {roster.filter((r) => r.hasAccount).length} of {roster.length}
+                Approved students with an account: {rosterWithAccount} of {rosterTotal}
             </p>
 
             <h2 className="section-title">Recent activity</h2>
@@ -56,8 +56,8 @@ export default function AdminDashboardPage() {
                             <strong>{labelFor(event.action)}</strong>
                             {event.detail ? `: ${event.detail}` : ''}
                             <span className="cell__sub">
-                                {event.userId ? nameOf(event.userId) : 'Whole system'} · Done by{' '}
-                                {event.actorId ? nameOf(event.actorId) : 'the user'} · {formatDateTime(event.at)}
+                                {event.user ? event.user.name : 'Whole system'} · Done by{' '}
+                                {event.actor ? event.actor.name : 'the user'} · {formatDateTime(event.createdAt)}
                             </span>
                         </li>
                     ))}

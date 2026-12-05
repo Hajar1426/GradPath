@@ -4,7 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { changePasswordRules, preferencesRules } from '../validators/settings.validators.js';
 import { codeRules, forgotRules, loginRules, resetRules, signUpRules } from '../validators/auth.validators.js';
 import {
-    activate, changePassword, checkActivation, checkReset, forgotPassword, login, logout, me, resetPassword, signUp, updatePreferences,
+    activate, changePassword, resendActivationPublic, checkActivation, checkReset, forgotPassword, login, logout, me, resetPassword, signUp, updatePreferences,
 } from '../controllers/auth.controller.js';
 
 const router = Router();
@@ -16,6 +16,7 @@ router.patch('/me/preferences', requireAuth, preferencesRules, validate, updateP
 router.post('/change-password', requireAuth, changePasswordRules, validate, changePassword);
 
 router.post('/sign-up', signUpRules, validate, signUp);
+router.post('/resend-activation', forgotRules, validate, resendActivationPublic);
 router.get('/activate/:code', codeRules, validate, checkActivation);
 router.post('/activate/:code', codeRules, validate, activate);
 

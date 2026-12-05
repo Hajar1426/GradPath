@@ -90,6 +90,23 @@ async function findPendingByCode(code) {
     return user;
 }
 
+// POST /api/auth/resend-activation   body: { email }   (the "Resend activation email" button on the sign-in page)
+// Always gives the same answer, so nobody can find out which emails have accounts.
+export async function resendActivationPublic(req, res) {
+    const { email } = matchedData(req, { locations: ['body'] });
+    const user = await User.findOne({ email: email.toLowerCase(), status: ACCOUNT_STATUS.PENDING });
+    let activationCode;
+    if (user) {
+        activationCode = generateCode();
+        user.activationCode = activationCode;
+        await user.save();
+        await recordAudit({ user, actor: user, action: 'activation_resent' });
+    }
+    res.json({
+        data: { message: 'If this account is waiting for activation, we sent the link again.', ...(activationCode ? demoOnly('activationCode', activationCode) : {}) },
+    });
+}
+
 // GET /api/auth/activate/:code   lets the page show "Hello <name>" before the student clicks Activate
 export async function checkActivation(req, res) {
     const user = await findPendingByCode(matchedData(req).code);
