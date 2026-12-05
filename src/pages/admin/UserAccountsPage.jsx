@@ -69,9 +69,11 @@ export default function UserAccountsPage() {
     const { showToast } = useToast();
     // The accounts come from the database (the back end), not from the browser's saved demo data.
     const { items: users, loading, error: loadError, reload } = useApiList('/users?limit=200');
-    const [query, setQuery] = useState('');
-    const [role, setRole] = useState('all');
     const [searchParams] = useSearchParams();
+    // A notification can link here with ?highlight=<email>: start with that one account on screen.
+    const highlighted = searchParams.get('highlight');
+    const [query, setQuery] = useState(highlighted ?? '');
+    const [role, setRole] = useState('all');
     const startStatus = searchParams.get('status');
     const [status, setStatus] = useState(
         STATUS_OPTIONS.some((option) => option.value === startStatus) ? startStatus : 'all',
@@ -219,6 +221,13 @@ export default function UserAccountsPage() {
             <p className="hint" aria-live="polite">
                 {loading ? 'Loading users…' : `Showing ${rows.length} of ${users.length} users`}
             </p>
+
+            {highlighted && query === highlighted && (
+                <p className="hint" role="status">
+                    Showing the account from your notification: {highlighted}.{' '}
+                    <Button variant="ghost" onClick={() => setQuery('')}>Show all users</Button>
+                </p>
+            )}
 
             {loadError && <p className="error" role="alert">Could not load the users: {loadError.message}</p>}
 
