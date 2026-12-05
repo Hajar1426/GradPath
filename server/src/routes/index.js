@@ -13,6 +13,7 @@ import rosterRoutes from './roster.routes.js';
 import offeringsRoutes from './offerings.routes.js';
 import coursesRoutes from './courses.routes.js';
 import advisorsRoutes from './advisors.routes.js';
+import studentsRoutes from './students.routes.js';
 
 const router = Router();
 
@@ -35,6 +36,7 @@ router.use('/roster', rosterRoutes);
 router.use('/offerings', offeringsRoutes);
 router.use('/courses', coursesRoutes);
 router.use('/advisors', advisorsRoutes);
+router.use('/students', studentsRoutes);
 // router.use('/degree-plans', degreePlansRoutes);
 // router.use('/annual-reports', annualReportsRoutes);
 
