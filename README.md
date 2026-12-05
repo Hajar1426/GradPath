@@ -4,6 +4,10 @@ SWE363 Group 2 — a front-end prototype for planning and advising during a grad
 
 GradPath helps students plan their degree, helps advisors follow their students, and gives the coordinator tools to manage offerings, capacity and announcements. 
 
+## Live site
+
+The deployed app is at **https://gradpath-bnzn.onrender.com**. It runs on Render with the database on MongoDB Atlas. The free plan sleeps when nobody uses it, so the first page can take about a minute to load. Demo accounts are listed under [Demo accounts](#demo-accounts).
+
 ## Getting started
 
 You need Node.js (20.19 or newer, or 22.12 or newer) and Git.
@@ -392,12 +396,13 @@ With the API running, the same flow works with `POST /api/auth/sign-up`, then `P
 
 ## What is real and what is simulated
 
-This is a prototype, so some things are simulated on purpose:
+Accounts, the approved student list, the audit log, notifications, the security setting, announcements and resources are stored in the MongoDB database through the API. Some parts are simulated on purpose or are not connected yet:
 
-- **No server.** All data is saved in the browser's local storage (`gradpath:data` and `gradpath:session`). Use **Settings → Reset demo data** to start again.
-- **No real emails.** Activation, password reset and notification emails are shown on screen as "Open … (demo)" links.
-- **Passwords are stored as plain text in the browser.** This is only acceptable for a demo. A real system would store only secure hashes on a server.
+- **Other pages still save in the browser.** Course offerings, plans, annual reports, advisor pages and the coordinator's roster pages use the browser's local storage (`gradpath:data`) and are not connected to the API yet. Use **Settings → Reset demo data** to start them again.
+- **No real emails.** Activation, password reset and notification emails are shown on screen as "Open … (demo)" links, because the project has no email service (`DEMO_LINKS=true` on the live site). This means anyone who knows an account's email can reset its password, so a real deployment must switch it off and send the links by email.
+- **Passwords are hashed.** The API stores only bcrypt hashes and sends a signed token (JWT) with each request.
 - **Sign-in is simulated.** The real system is expected to use the university's single sign-on (SSO). The prototype uses email and password.
+- **Notifications from other pages stay local.** Notifications created by the plan, report and announcement pages are saved in the browser; account notifications come from the database.
 - **Planning only, no registration.** GradPath never registers anyone for a course. Students use *Add to Plan* and *Request Authorization*, and *Continue in University Portal* sends them to the university's registration portal, which stays the official place to register.
 - **Advisor requests are out of scope.** A student contacts an advisor with the *Email advisor* button, which opens their email app.
 

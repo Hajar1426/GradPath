@@ -7,7 +7,7 @@
 | Team numbers | Group 2 |
 | Section | F12 |
 | Project title | Grad Path |
-| Phase | 4 and 5 |
+| Phase | 4, 5 and 6 |
 | Submission date | 14 November 2026 |
 
 ---
@@ -82,6 +82,24 @@
 
 **What I can explain:** how a sign-in token (JWT) is created and checked, why passwords are stored as bcrypt hashes, what each of the three guards does, how a route is protected, how the roster controls who can sign up, how the audit and notification helpers are called from other controllers, and what each Postman folder tests.
 
+### Phase 6 – Deployment
+
+#### Member: Hajar alboali – 202333510 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (claude.ai).
+
+**Purposes:** I used Claude to connect the front end to my back-end routes (sign in, sign up, activation, forgot and reset password, the administrator pages, notifications and the settings page), to prepare the API to serve the built front end in production, and to guide me step by step through deploying on Render with MongoDB Atlas. Claude wrote the first version of the changed files; I applied them on feature branches, read them with Claude until I could explain them, and tested the result in the browser as the student, administrator and dean, and then on the live site on my computer and my phone. I typed the production settings (`MONGODB_URI`, a new `JWT_SECRET`, `CLIENT_ORIGIN`, `NODE_ENV`, `DEMO_LINKS`) into Render myself and kept their values out of the conversations. We have no email service, so the live site shows the activation and reset links on the page (`DEMO_LINKS=true`); I know this lets anyone who knows an email reset that account, and I listed it as a known limitation.
+
+**Parts of the deliverable affected:** `src/api/client.js`, `src/context/AuthContext.jsx`, `src/hooks/useApiList.js`, `src/hooks/useNotifications.js`, the sign in, sign up, activation, forgot password, reset password and settings pages, the administrator pages (dashboard, user accounts, add user, audit log, security settings), `server/src/app.js`, `server/src/config/env.js`, the auth and users controllers, `server/.env.example`, `README.md` and this file.
+
+**Usage Log IDs (Part C):** P6-H1, P6-H2, P6-H3.
+
+**What I can explain:** how the front end sends the sign-in token with every request and signs the user out when it expires, how the page keeps its demo user in step with the database user, why the API serves the `dist` folder in production, what each environment variable does, why `JWT_SECRET` must be new in production, why Atlas needs to allow Render's addresses, and what the `DEMO_LINKS` setting changes and why it is a risk.
+
+---
+
 ---
 
 ## Part C – AI Usage Log
@@ -101,6 +119,9 @@
 | P5-H2 | Hajar Alboali | Claude | 4 – 5 Dec | Write and explain authentication: User model, login, sign up, activate, forgot and reset password, change password, JWT, bcrypt, `requireAuth`, `requireRole`, `blockViewOnlyChanges`, seed script | `server/src/models/User.js`, `controllers/auth.controller.js`, `routes/auth.routes.js`, `middleware/auth.js`, `utils/token.js`, `utils/codes.js`, validators, `seed/seedUsers.js` | I applied the files on feature branches, ran `npm run seed:users`, tested sign in, `/me`, activation and reset with curl (including wrong password, expired or used links and the 403 cases), and read each file with Claude until I could explain it. Teammates approved the pull requests. | Attach complete, unedited P5-H2 Claude conversation |
 | P5-H3 | Hajar Alboali | Claude | 5 Dec | Write and explain the admin and shared routes: users, audit events, notifications, settings, roster                                                                                                | `server/src/models/` (AuditEvent, Notification, Setting, RosterEntry), `controllers/`, `routes/`, `validators/`, `utils/audit.js` | I matched each route to the front-end page and its messages, tested the routes with curl as the admin, coordinator, student and dean, and checked the audit lines and notifications that were created. Each part went through its own pull request. | Attach complete, unedited P5-H3 Claude conversation |
 | P5-H4 | Hajar Alboali | Claude | 5 Dec | Git help for a merge conflict and a broken `package.json` and `package-lock.json`; write the README back-end section, the Postman collection and this declaration                                  | `README.md`, `docs/GradPath.accounts.postman_collection.json`, `server/package.json`, `server/package-lock.json`, `AI_USAGE.md` | I resolved the conflict, regenerated the lock file with `npm install` and checked the result on GitHub. I ran the Postman collection with Newman against our database (87 requests, 88 checks, 0 failed) and compared the README with Maha's existing sections. | Attach complete, unedited P5-H4 Claude conversation |
+| P6-H1 | Hajar Alboali | Claude | 5 Dec | Connect the sign in, sign up, activation, forgot and reset password pages and the administrator pages (dashboard, user accounts, add user, audit log, security settings) to the API | `src/api/client.js`, `src/context/AuthContext.jsx`, `src/hooks/useApiList.js`, the common and administrator pages, `server/src/controllers/auth.controller.js` (resend activation) | I applied the files on `feature/connect-auth`, ran `npm run lint` and `npm run build`, and tested every page in the browser against my API: wrong password, pending account, sign out, expired token, disable and role change, duplicate email and the audit lines. | Attach complete, unedited P6-H1 Claude conversation |
+| P6-H2 | Hajar Alboali | Claude | 5 Dec | Connect the notifications and settings pages (change password, notification preferences) to the API | `src/hooks/useNotifications.js`, `src/pages/common/SettingsPage.jsx` | I checked that read and read-all stay saved after a reload, that a wrong current password is refused by the server, and that preferences persist. Notifications created by other members' pages still stay in the browser, and I listed that as a known limitation. | Attach complete, unedited P6-H2 Claude conversation |
+| P6-H3 | Hajar Alboali | Claude | 5 Dec | Prepare and guide the deployment: serve the built front end from the API, the `DEMO_LINKS` setting, MongoDB Atlas network access, the Render service and its environment variables; README live-site and limitations text and this declaration | `server/src/app.js`, `server/src/config/env.js`, `server/src/controllers/auth.controller.js`, `server/src/controllers/users.controller.js`, `server/.env.example`, `README.md`, `AI_USAGE.md` | I typed the production settings into Render myself, then tested the live site on my computer and phone: sign in as each role, sign up, activate, forgot and reset password, the administrator pages and the audit log. I fixed `CLIENT_ORIGIN` after I saw the real address. | Attach complete, unedited P6-H3 Claude conversation |
 
 ---
 
