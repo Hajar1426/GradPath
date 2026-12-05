@@ -1,12 +1,22 @@
 import { Router } from 'express';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
-import { loginRules } from '../validators/auth.validators.js';
-import { login, me } from '../controllers/auth.controller.js';
+import { codeRules, forgotRules, loginRules, resetRules, signUpRules } from '../validators/auth.validators.js';
+import {
+    activate, checkActivation, checkReset, forgotPassword, login, me, resetPassword, signUp,
+} from '../controllers/auth.controller.js';
 
 const router = Router();
 
 router.post('/login', loginRules, validate, login);
 router.get('/me', requireAuth, me);
+
+router.post('/sign-up', signUpRules, validate, signUp);
+router.get('/activate/:code', codeRules, validate, checkActivation);
+router.post('/activate/:code', codeRules, validate, activate);
+
+router.post('/forgot-password', forgotRules, validate, forgotPassword);
+router.get('/reset-password/:code', codeRules, validate, checkReset);
+router.post('/reset-password/:code', resetRules, validate, resetPassword);
 
 export default router;
