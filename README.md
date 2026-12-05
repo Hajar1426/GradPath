@@ -38,10 +38,11 @@ cp .env.example .env      # then put your own MongoDB connection string in .env
 npm run dev               # restarts on every save
 
 ```
-To load the demo data into MongoDB (replaces the announcements, resources and import history):
+Load the demo data into MongoDB. Run both once (each can be run again at any time):
 
 ```
-npm run seed
+npm run seed:users   # the 19 demo accounts (passwords are stored hashed) and the approved student list
+npm run seed         # replaces the announcements, resources and import history
 ```
 
 The API runs on http://localhost:5001/api. Check it with http://localhost:5001/api/health, which answers `{"data":{"status":"ok","db":"connected"}}`.
@@ -53,6 +54,8 @@ Run the front end at the same time (`npm run dev` in the project root). Vite sen
 | Name | Required | Example | What it is |
 | --- | --- | --- | --- |
 | `MONGODB_URI` | Yes | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/gradpath` | MongoDB Atlas connection string (or `mongodb://127.0.0.1:27017/gradpath` for a local MongoDB) |
+| `JWT_SECRET` | Yes | a long random text | Secret used to sign sign-in tokens. Make your own: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `JWT_EXPIRES_IN` | No | `8h` | How long a sign-in token stays valid |
 | `PORT` | No | `5001` | Port of the API |
 | `CLIENT_ORIGIN` | No | `http://localhost:5173` | Front-end address allowed by CORS |
 
@@ -60,7 +63,17 @@ Run the front end at the same time (`npm run dev` in the project root). Vite sen
 
 ### API reference
 
-All responses are JSON. Success: `{ "data": ... }`. Error: `{ "error": { "message": "...", "details": [ ... ] } }`.
+All responses are JSON. Success: `{ "data": ... }`. Lists also have `"total"`. Error: `{ "error": { "message": "...", "details": [ ... ] } }`.
+
+Status codes: 200 and 201 success, 204 success with no body, 400 invalid input, 401 not signed in, 403 not allowed for your role, 404 not found, 409 conflict.
+
+**Signing in.** `POST /api/auth/login` returns a `token`. Send it with every request that needs a signed-in user:
+
+```
+Authorization: Bearer <token>
+```
+
+Routes marked **Admin**, **Coordinator** and so on answer 403 to every other role. The dean and chairperson are view-only: they can read but cannot create, change or delete anything (except their own password, preferences and notifications).
 
 #### Announcements
 
@@ -205,6 +218,153 @@ curl -X POST http://localhost:5001/api/imports \
 
 </details>
 ```
+#### Authentication
+
+| Method | Route | Who | Body | Success |
+| --- | --- | --- | --- | --- |
+| POST | `/api/auth/login` | Anyone | `email`*, `password`* | 200, `{ token, user }` |
+| GET | `/api/auth/me` | Signed in | | 200, the current user |
+| POST | `/api/auth/logout` | Signed in | | 204 (writes the `sign_out` audit line) |
+| POST | `/api/auth/sign-up` | Anyone | `email`*, `password`* (8+ characters), `confirm`* | 201, creates a **pending** student account |
+| GET | `/api/auth/activate/:code` | Anyone | | 200, `{ name, email }` for the activation page |
+| POST | `/api/auth/activate/:code` | Anyone | | 200, the account becomes active (the link works once) |
+| POST | `/api/auth/forgot-password` | Anyone | `email`* | 200, always the same answer |
+| GET | `/api/auth/reset-password/:code` | Anyone | | 200 if the link is still valid |
+| POST | `/api/auth/reset-password/:code` | Anyone | `password`*, `confirm`* | 200 (the link works once and expires after 60 minutes) |
+| POST | `/api/auth/change-password` | Signed in | `current`*, `next`*, `confirm`* | 200 |
+| PATCH | `/api/auth/me/preferences` | Signed in | `emailUpdates`, `announcements` (true or false) | 200 |
+
+`*` required. Sign-up works only for an email on the approved student list. Passwords are stored as bcrypt hashes. No real email is sent in this prototype: outside production, sign-up, forgot-password, resend-activation and send-reset-link also return `activationCode` or `resetCode` so the "Open email (demo)" buttons keep working. In production those fields are never sent.
+
+<details>
+<summary>Examples</summary>
+
+Sign in:
+
+```
+curl -X POST http://localhost:5001/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@kfupm.edu.sa","password":"demo1234"}'
+```
+
+```json
+{
+  "data": {
+    "token": "eyJhbGciOi...",
+    "user": { "id": "6b134ba3...", "name": "System Admin", "email": "admin@kfupm.edu.sa", "role": "admin", "status": "active" }
+  }
+}
+```
+
+Who am I:
+
+```
+curl http://localhost:5001/api/auth/me -H "Authorization: Bearer <token>"
+```
+
+Wrong password (401):
+
+```json
+{ "error": { "message": "Email or password is not correct." } }
+```
+
+</details>
+
+#### Users (Admin)
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/users` | query: `search` (name or email), `role`, `status` (active, pending, disabled), `page`, `limit` | 200, list with `total` |
+| POST | `/api/users` | `role`*, `email`*, `password`* (temporary), `name` (required unless the role is `student`) | 201, a **pending** account |
+| PATCH | `/api/users/:id` | `role` or `status` (`active` or `disabled`) | 200 |
+| POST | `/api/users/:id/resend-activation` | | 200 (pending accounts only) |
+| POST | `/api/users/:id/send-reset-link` | | 200 (active accounts only) |
+
+A student must be on the approved list, and the name comes from the list. An admin cannot change their own role or disable their own account, so at least one active admin always remains. A pending account becomes active only when the person opens their activation link. Accounts are disabled, not deleted.
+
+<details>
+<summary>Examples</summary>
+
+Disable an account:
+
+```
+curl -X PATCH http://localhost:5001/api/users/<id> \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <admin token>" \
+  -d '{"status":"disabled"}'
+```
+
+A student trying the same route (403):
+
+```json
+{ "error": { "message": "You do not have permission to do this" } }
+```
+
+</details>
+
+#### Audit events (Admin)
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/audit-events` | query: `action` (for example `role_changed`), `search` (name or email of the account), `page`, `limit` | 200, newest first, with `total` |
+
+Each event has `action`, `detail`, `createdAt`, `user` (`name`, `email`) and `actor` (`name`). The server writes them itself: `sign_in`, `sign_out`, `account_created`, `account_activated`, `account_disabled`, `account_enabled`, `activation_resent`, `access_reset_sent`, `role_changed`, `password_reset`, `password_changed`, `security_settings_changed`, `roster_imported`, `roster_entry_removed`. Other members can add their own lines with `recordAudit({ user, actor, action, detail })` from `server/src/utils/audit.js`.
+
+#### Notifications (own notifications only)
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/notifications` | query: `unread=true` | 200, `{ data, total, unread }`, newest first |
+| PATCH | `/api/notifications/:id/read` | | 200 (404 for someone else's notification) |
+| POST | `/api/notifications/read-all` | | 204 |
+
+Create one from any controller with `notify({ user, title, body, link })` from `server/src/utils/audit.js`.
+
+#### Settings
+
+| Method | Route | Who | Body | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/settings/security` | Signed in | | 200, `{ sessionTimeoutMinutes }` (30 until the admin saves a value) |
+| PATCH | `/api/settings/security` | Admin | `sessionTimeoutMinutes`* (1 to 120) | 200 (writes a `security_settings_changed` audit line) |
+
+#### Approved student list (roster)
+
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/roster` | Admin, coordinator, dean, chairperson | query: `search`, `degree` (phd, ms), `hasAccount`, `flagged`, `page`, `limit` | 200, list with `total` |
+| POST | `/api/roster/import` | Coordinator | `rows`* (1 to 2000): `name`*, `email`*, `degree`*, `studentNumber`, `nationality`, `studyLoad` | 200, `{ added, updated, notInSheet }` |
+| PATCH | `/api/roster/:id` | Coordinator | any of `name`, `degree`, `studentNumber`, `nationality`, `studyLoadOverride` | 200 |
+| DELETE | `/api/roster/:id` | Coordinator | | 204 (409 if the student already has an account) |
+
+An import adds new students and updates the ones already listed. It never resets `hasAccount`, and it never deletes anyone: students missing from the sheet are only flagged (`notInLatestSheet`). The email never changes.
+
+<details>
+<summary>Examples</summary>
+
+```
+curl -X POST http://localhost:5001/api/roster/import \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
+  -d '{"rows":[{"name":"Test Student","email":"test.student@kfupm.edu.sa","degree":"ms"}]}'
+```
+
+```json
+{ "data": { "added": 1, "updated": 0, "notInSheet": 13 } }
+```
+
+</details>
+
+#### Protecting a route (for the other members)
+
+Import the guards from `server/src/middleware/auth.js`:
+
+```js
+import { requireAuth, requireRole, blockViewOnlyChanges } from '../middleware/auth.js';
+
+router.use(requireAuth, blockViewOnlyChanges);                  // signed in; dean and chairperson stay view-only
+router.post('/', requireRole('coordinator'), validate, create); // only these roles
+```
+
+`requireAuth` puts the signed-in user in `req.user`.
+
 ## Demo accounts
 
 All demo accounts use the password **demo1234**.
@@ -263,7 +423,7 @@ Students can create their own account, but only if their email is on the **appro
 | aisha.khan@kfupm.edu.sa | PhD | Pakistan | Full-time |
 | li.wei@kfupm.edu.sa | MS | China | Full-time |
 
-Sign-up creates a **pending** account. The student then opens the activation link from their email. No administrator approval is needed. Advisors, coordinators, deans, chairpersons and admins are created by an administrator (Users → Add user).
+With the API running, the same flow works with `POST /api/auth/sign-up`, then `POST /api/auth/activate/<code>`. Sign-up creates a **pending** account. The student then opens the activation link from their email. No administrator approval is needed. Advisors, coordinators, deans, chairpersons and admins are created by an administrator (Users → Add user).
 
 ## What is real and what is simulated
 

@@ -15,8 +15,16 @@ import { useStudentInfo } from '../../hooks/useStudentInfo';
 import { useToast } from '../../hooks/useToast';
 
 import { validatePlan } from '../../utils/validatePlan';
-import { programRules } from '../../data/programRules';
+import { programLabel } from '../../data/programRules';
 import { PLAN_STATUS } from '../../data/statusValues';
+
+// Copies the saved terms so the page can edit them without changing the store.
+function copyTerms(plan) {
+    return (plan?.terms ?? []).map((term) => ({
+        ...term,
+        courses: [...(term.courses ?? [])],
+    }));
+}
 
 export default function DegreePlanBuilderPage() {
     const { currentUser } = useAuth();
@@ -28,24 +36,17 @@ export default function DegreePlanBuilderPage() {
         (item) => item.userId === currentUser.id
     );
 
-    const [terms, setTerms] = useState([]);
-    const [selectedTerm, setSelectedTerm] = useState(null);
-    const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
+    // The page edits a copy of the saved terms. When the saved plan changes
+// (first load or after Save draft), the copy is reset during render.
+const [terms, setTerms] = useState(() => copyTerms(plan));
+const [syncedPlan, setSyncedPlan] = useState(plan);
+const [selectedTerm, setSelectedTerm] = useState(null);
+const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
 
-    // ---------------------------------------------------------
-    // LOAD SAVED PLAN INTO LOCAL EDITABLE STATE
-    // ---------------------------------------------------------
-
-    useEffect(() => {
-        if (plan) {
-            setTerms(
-                plan.terms.map((term) => ({
-                    ...term,
-                    courses: [...(term.courses ?? [])],
-                }))
-            );
-        }
-    }, [plan]);
+if (plan !== syncedPlan) {
+    setSyncedPlan(plan);
+    setTerms(copyTerms(plan));
+}
 
     // ---------------------------------------------------------
     // UNSAVED CHANGES
@@ -318,9 +319,10 @@ export default function DegreePlanBuilderPage() {
                 <PageHeader
                     title="Degree Plan"
                     subtitle={
-                        `${programRules[plan.program]?.name ?? plan.program} • ` +
-                        `Area ${plan.majorArea}`
-                    }
+    plan.majorArea
+        ? `${programLabel(plan.program)} • Area ${plan.majorArea}`
+        : programLabel(plan.program)
+}
                 />
 
                 <div className="plan-page__actions">

@@ -13,8 +13,11 @@ export function useSessionTimeout() {
     const navigate = useNavigate();
     const { sessionTimeoutMinutes } = useSecuritySettings();
 
-    const latest = useRef({});
-    latest.current = { signOut, navigate, showToast };
+    // Keep the newest functions in a ref, updated after each render (not during it).
+    const latest = useRef({ signOut, navigate, showToast });
+    useEffect(() => {
+        latest.current = { signOut, navigate, showToast };
+    });
 
     useEffect(() => {
         const limit = sessionTimeoutMinutes * 60 * 1000;

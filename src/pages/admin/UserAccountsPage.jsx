@@ -8,9 +8,10 @@ import DataTable from '../../components/common/DataTable';
 import ConfirmationDialog from '../../components/common/ConfirmationDialog';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
+import { useApiList } from '../../hooks/useApiList';
+import { api } from '../../api/client';
 import { useToast } from '../../hooks/useToast';
 import { ROLES, ACCOUNT_STATUS } from '../../data/statusValues';
-import { generateActivationCode } from '../../utils/activation';
 import { matchesSearch } from '../../utils/matchesSearch';
 import Modal from '../../components/common/Modal';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -64,8 +65,10 @@ const STATUS_OPTIONS = [
 
 export default function UserAccountsPage() {
     const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent, addNotification } = useData();
+    const { updateCollection } = useData();
     const { showToast } = useToast();
+    // The accounts come from the database (the back end), not from the browser's saved demo data.
+    const { items: users, loading, error: loadError, reload } = useApiList('/users?limit=200');
     const [query, setQuery] = useState('');
     const [role, setRole] = useState('all');
     const [searchParams] = useSearchParams();
@@ -79,39 +82,50 @@ export default function UserAccountsPage() {
     const [roleTarget, setRoleTarget] = useState(null);
     const [newRole, setNewRole] = useState('');
 
-    const rows = data.users
+    const rows = users
         .filter((u) => role === 'all' || u.role === role)
         .filter((u) => status === 'all' || u.status === status)
         .filter((u) => matchesSearch(query, u.name, u.email))
         .sort((a, b) => a.name.localeCompare(b.name));
 
-    function changeStatus(user, newStatus, action, message) {
+    // Pages that are not connected to the back end yet still read the saved copy, so keep it in step.
+    function mirrorLocally(user, changes) {
         updateCollection('users', (list) =>
-            list.map((u) => (u.id === user.id ? { ...u, status: newStatus } : u)),
+            list.map((u) => (u.email.toLowerCase() === user.email.toLowerCase() ? { ...u, ...changes } : u)),
         );
-        addAuditEvent({ userId: user.id, actorId: currentUser.id, action });
-        showToast(message);
     }
 
-    function handleResend(user) {
-        const code = generateActivationCode();
-        updateCollection('users', (list) =>
-            list.map((u) => (u.id === user.id ? { ...u, activationCode: code } : u)),
-        );
-        addAuditEvent({ userId: user.id, actorId: currentUser.id, action: 'activation_resent' });
-        setResetLink(null);
-        setResent({ email: user.email, code });
+    async function changeStatus(user, newStatus, message) {
+        try {
+            await api.patch(`/users/${user.id}`, { status: newStatus });
+            mirrorLocally(user, { status: newStatus });
+            await reload();
+            showToast(message);
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
     }
 
-    function handleSendReset(user) {
-        const code = generateActivationCode();
-        updateCollection('users', (list) =>
-            list.map((u) => (u.id === user.id ? { ...u, resetCode: code } : u)),
-        );
-        addAuditEvent({ userId: user.id, actorId: currentUser.id, action: 'access_reset_sent' });
-        setResent(null);
-        setResetLink({ email: user.email, code });
+    async function handleResend(user) {
+        try {
+            const { data: result } = await api.post(`/users/${user.id}/resend-activation`);
+            setResetLink(null);
+            setResent({ email: user.email, code: result.activationCode });
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
     }
+
+    async function handleSendReset(user) {
+        try {
+            const { data: result } = await api.post(`/users/${user.id}/send-reset-link`);
+            setResent(null);
+            setResetLink({ email: user.email, code: result.resetCode });
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+
     function openRoleDialog(user) {
         setRoleTarget(user);
         setNewRole(user.role);
@@ -121,32 +135,21 @@ export default function UserAccountsPage() {
         setRoleTarget(null);
     }
 
-    function confirmRoleChange() {
-        updateCollection('users', (list) =>
-            list.map((u) => (u.id === roleTarget.id ? { ...u, role: newRole } : u)),
-        );
-        addAuditEvent({
-            userId: roleTarget.id,
-            actorId: currentUser.id,
-            action: 'role_changed',
-            detail: `${ROLE_LABEL[roleTarget.role]} → ${ROLE_LABEL[newRole]}`,
-        });
-        addNotification({
-            userId: roleTarget.id,
-            title: 'Your role was changed',
-            body: `Your role is now ${ROLE_LABEL[newRole]}. Sign out and sign in again to see your new pages.`,
-        });
-        showToast(`${roleTarget.name} is now ${ROLE_LABEL[newRole]}.`);
-        closeRoleDialog();
+    async function confirmRoleChange() {
+        try {
+            // The back end saves the role, writes the audit line and sends the "Your role was changed" notification.
+            await api.patch(`/users/${roleTarget.id}`, { role: newRole });
+            mirrorLocally(roleTarget, { role: newRole });
+            await reload();
+            showToast(`${roleTarget.name} is now ${ROLE_LABEL[newRole]}.`);
+            closeRoleDialog();
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
     }
 
     function confirmDisable() {
-        changeStatus(
-            toDisable,
-            ACCOUNT_STATUS.DISABLED,
-            'account_disabled',
-            `${toDisable.name}'s account was disabled.`,
-        );
+        changeStatus(toDisable, ACCOUNT_STATUS.DISABLED, `${toDisable.name}'s account was disabled.`);
         setToDisable(null);
     }
 
@@ -159,7 +162,7 @@ export default function UserAccountsPage() {
             key: 'actions',
             header: 'Actions',
             render: (u) => {
-                if (u.id === currentUser.id) return <span className="hint">This is your account</span>;
+                if (u.email.toLowerCase() === currentUser.email.toLowerCase()) return <span className="hint">This is your account</span>;
                 return (
                     <div className="table__actions">
                         <Button variant="ghost" aria-label={`Change role for ${u.name}`} onClick={() => openRoleDialog(u)}>
@@ -189,7 +192,7 @@ export default function UserAccountsPage() {
                                 variant="ghost"
                                 aria-label={`Enable ${u.name}`}
                                 onClick={() =>
-                                    changeStatus(u, ACCOUNT_STATUS.ACTIVE, 'account_enabled', `${u.name}'s account was enabled.`)
+                                    changeStatus(u, ACCOUNT_STATUS.ACTIVE, `${u.name}'s account was enabled.`)
                                 }
                             >
                                 Enable
@@ -214,20 +217,22 @@ export default function UserAccountsPage() {
             </div>
 
             <p className="hint" aria-live="polite">
-                Showing {rows.length} of {data.users.length} users
+                {loading ? 'Loading users…' : `Showing ${rows.length} of ${users.length} users`}
             </p>
+
+            {loadError && <p className="error" role="alert">Could not load the users: {loadError.message}</p>}
 
             {resent && (
                 <p className="hint" role="status">
                     Activation email sent again to {resent.email}.{' '}
-                    <Link to={`/activate/${resent.code}`}>Open activation email (demo)</Link>
+                    {resent.code && <Link to={`/activate/${resent.code}`}>Open activation email (demo)</Link>}
                 </p>
             )}
 
             {resetLink && (
                 <p className="hint" role="status">
                     Password reset link sent to {resetLink.email}.{' '}
-                    <Link to={`/reset-password/${resetLink.code}`}>Open reset email (demo)</Link>
+                    {resetLink.code && <Link to={`/reset-password/${resetLink.code}`}>Open reset email (demo)</Link>}
                 </p>
             )}
             <DataTable
@@ -245,7 +250,7 @@ export default function UserAccountsPage() {
                         <section key={role.value} className="role-card">
                             <h2>{role.label}</h2>
                             <p className="role-card__count">
-                                {data.users.filter((u) => u.role === role.value).length} users
+                                {users.filter((u) => u.role === role.value).length} users
                             </p>
                             <p>{role.description}</p>
                         </section>

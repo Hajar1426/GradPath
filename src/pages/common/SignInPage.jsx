@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { useData } from '../../hooks/useData';
 import { HOME_BY_ROLE } from '../../utils/roles';
-import { generateActivationCode } from '../../utils/activation';
+import { api } from '../../api/client';
 import BackLink from '../../components/common/BackLink';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -13,11 +12,11 @@ const MESSAGES = {
     invalid: 'Email or password is incorrect.',
     disabled: 'This account is disabled. Contact the administrator.',
     pending: 'This account is not activated yet. Check your activation email.',
+    network: 'We could not reach the server. Try again in a moment.',
 };
 
 export default function SignInPage() {
     const { currentUser, signIn } = useAuth();
-    const { updateCollection } = useData();
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -29,7 +28,7 @@ export default function SignInPage() {
         return <Navigate to={HOME_BY_ROLE[currentUser.role]} replace />;
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         setPending(false);
         setResendCode(null);
@@ -42,7 +41,7 @@ export default function SignInPage() {
             setError('Enter your password.');
             return;
         }
-        const result = signIn(email, password);
+        const result = await signIn(email, password);
         if (!result.ok) {
             setError(MESSAGES[result.error]);
             setPending(result.error === 'pending');
@@ -51,13 +50,14 @@ export default function SignInPage() {
         navigate(HOME_BY_ROLE[result.user.role], { replace: true });
     }
 
-    function handleResend() {
-        const code = generateActivationCode();
-        const target = email.trim().toLowerCase();
-        updateCollection('users', (list) =>
-            list.map((u) => (u.email.toLowerCase() === target ? { ...u, activationCode: code } : u)),
-        );
-        setResendCode(code);
+    async function handleResend() {
+        try {
+            const { data: result } = await api.post('/auth/resend-activation', { email: email.trim() });
+            // No real email is sent in this prototype: the server returns the code outside production.
+            setResendCode(result.activationCode ?? 'sent');
+        } catch (err) {
+            setError(err.message);
+        }
     }
 
     return (
@@ -82,7 +82,7 @@ export default function SignInPage() {
                 {resendCode && (
                     <p className="hint" role="status">
                         Activation email sent again.{' '}
-                        <Link to={`/activate/${resendCode}`}>Open activation email (demo)</Link>
+                        {resendCode !== 'sent' && <Link to={`/activate/${resendCode}`}>Open activation email (demo)</Link>}
                     </p>
                 )}
                 <Button type="submit" style={{ marginTop: 8 }}>Sign in</Button>            </form>

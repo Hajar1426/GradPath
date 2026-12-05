@@ -1,26 +1,44 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useData } from '../../hooks/useData';
-import { ACCOUNT_STATUS } from '../../data/statusValues';
+import { api } from '../../api/client';
 
 export default function ActivatePage() {
     const { code } = useParams();
-    const { data, updateCollection, addAuditEvent } = useData();
-    const [done, setDone] = useState(false);
-    const user = data.users.find((u) => u.activationCode === code);
+    // The back end knows which pending account owns this link.
+    const [state, setState] = useState({ status: 'loading', person: null, error: '' });
+    const [busy, setBusy] = useState(false);
 
-    function handleActivate() {
-        updateCollection('users', (list) =>
-            list.map((u) =>
-                u.id === user.id ? { ...u, status: ACCOUNT_STATUS.ACTIVE, activationCode: null } : u,
-            ),
-        );
-        //addAuditEvent({ userId: user.id, action: 'account_activated' });
-        addAuditEvent({ userId: user.id, actorId: user.id, action: 'account_activated' });
-        setDone(true);
+    useEffect(() => {
+        let active = true;
+        api.get(`/auth/activate/${code}`)
+            .then(({ data }) => active && setState({ status: 'ready', person: data, error: '' }))
+            .catch(() => active && setState({ status: 'invalid', person: null, error: '' }));
+        return () => {
+            active = false;
+        };
+    }, [code]);
+
+    async function handleActivate() {
+        setBusy(true);
+        try {
+            await api.post(`/auth/activate/${code}`);
+            setState((prev) => ({ ...prev, status: 'done' }));
+        } catch (error) {
+            setState((prev) => ({ ...prev, error: error.message }));
+        } finally {
+            setBusy(false);
+        }
     }
 
-    if (done) {
+    if (state.status === 'loading') {
+        return (
+            <main className="center-card">
+                <p className="page__subtitle">Checking your link…</p>
+            </main>
+        );
+    }
+
+    if (state.status === 'done') {
         return (
             <main className="center-card">
                 <h1 className="page__title">Account activated</h1>
@@ -32,7 +50,7 @@ export default function ActivatePage() {
         );
     }
 
-    if (!user) {
+    if (state.status === 'invalid') {
         return (
             <main className="center-card">
                 <h1 className="page__title">Link not valid</h1>
@@ -47,27 +65,16 @@ export default function ActivatePage() {
         );
     }
 
-    if (user.status === ACCOUNT_STATUS.ACTIVE) {
-        return (
-            <main className="center-card">
-                <h1 className="page__title">Already activated</h1>
-                <p className="page__subtitle">This account is already active.</p>
-                <p style={{ marginTop: 24 }}>
-                    <Link className="btn" to="/sign-in">Sign in</Link>
-                </p>
-            </main>
-        );
-    }
-
     return (
         <main className="center-card">
             <h1 className="page__title">Activate your account</h1>
             <p className="page__subtitle">
-                Hello {user.name}. Confirm that {user.email} is your university email to finish setting up
-                your account.
+                Hello {state.person.name}. Confirm that {state.person.email} is your university email to finish
+                setting up your account.
             </p>
+            {state.error && <p className="error" role="alert">{state.error}</p>}
             <p style={{ marginTop: 24 }}>
-                <button className="btn" onClick={handleActivate}>Activate account</button>
+                <button className="btn" onClick={handleActivate} disabled={busy}>Activate account</button>
             </p>
         </main>
     );

@@ -12,7 +12,7 @@ import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 
 import { PLAN_STATUS, ROLES } from '../../data/statusValues';
-import { programRules } from '../../data/programRules';
+import { programLabel } from '../../data/programRules';
 
 export default function PlanReviewDetailPage() {
     const { id } = useParams();
@@ -161,7 +161,7 @@ export default function PlanReviewDetailPage() {
                 <PageHeader
                     title={user?.name ?? 'Degree Plan Review'}
                     subtitle={
-                        `${programRules[plan.program]?.name ?? plan.program} • ` +
+                        `${programLabel(plan.program)} • ` +
                         `Version ${latestVersion?.version ?? plan.currentVersion ?? 0}`
                     }
                 />

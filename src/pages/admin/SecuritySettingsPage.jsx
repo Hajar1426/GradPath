@@ -2,7 +2,7 @@ import { useState } from 'react';
 import PageHeader from '../../components/layout/PageHeader';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import { useAuth } from '../../hooks/useAuth';
+import { api } from '../../api/client';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 import { useSecuritySettings } from '../../hooks/useSecuritySettings';
@@ -17,14 +17,13 @@ function validateTimeout(text) {
 }
 
 export default function SecuritySettingsPage() {
-    const { currentUser } = useAuth();
-    const { updateCollection, addAuditEvent } = useData();
+    const { updateCollection } = useData();
     const { showToast } = useToast();
     const settings = useSecuritySettings();
     const [timeout, setTimeoutText] = useState(String(settings.sessionTimeoutMinutes));
     const [error, setError] = useState('');
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         const message = validateTimeout(timeout);
         setError(message);
@@ -35,18 +34,19 @@ export default function SecuritySettingsPage() {
             showToast('Nothing changed.');
             return;
         }
-        updateCollection('settings', (list) => [
-            ...list.filter((s) => s.id !== 'security'),
-            { id: 'security', sessionTimeoutMinutes: minutes },
-        ]);
-        addAuditEvent({
-            userId: null,
-            actorId: currentUser.id,
-            action: 'security_settings_changed',
-            detail: `Session timeout: ${settings.sessionTimeoutMinutes} → ${minutes} minutes`,
-        });
-        setTimeoutText(String(minutes));
-        showToast('Security settings saved.');
+        try {
+            // The back end saves the setting for everyone and writes the audit line.
+            const { data: saved } = await api.patch('/settings/security', { sessionTimeoutMinutes: minutes });
+            updateCollection('settings', (list) => [
+                ...list.filter((s) => s.id !== 'security'),
+                { id: 'security', ...saved },
+            ]);
+            setTimeoutText(String(saved.sessionTimeoutMinutes));
+            showToast('Security settings saved.');
+        } catch (err) {
+            if (err.details?.length) setError(err.details[0].message);
+            else showToast(err.message, 'error');
+        }
     }
 
     return (

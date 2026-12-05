@@ -4,11 +4,10 @@ import PageHeader from '../../components/layout/PageHeader';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
 import Button from '../../components/common/Button';
-import { useAuth } from '../../hooks/useAuth';
+import { api } from '../../api/client';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
-import { ROLES, ACCOUNT_STATUS } from '../../data/statusValues';
-import { generateActivationCode } from '../../utils/activation';
+import { ROLES } from '../../data/statusValues';
 import { getEmailError } from '../../utils/emailRules';
 
 const ROLE_OPTIONS = [
@@ -23,12 +22,12 @@ const ROLE_OPTIONS = [
 const EMPTY_FORM = { name: '', email: '', role: ROLES.STUDENT, password: '' };
 
 export default function AddUserPage() {
-    const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent } = useData();
+    const { updateCollection } = useData();
     const { showToast } = useToast();
     const [form, setForm] = useState(EMPTY_FORM);
     const [errors, setErrors] = useState({});
     const [created, setCreated] = useState(null);
+    const [busy, setBusy] = useState(false);
 
     const isStudent = form.role === ROLES.STUDENT;
 
@@ -36,49 +35,52 @@ export default function AddUserPage() {
         setForm((prev) => ({ ...prev, [field]: value }));
     }
 
-    function findRosterRow(email) {
-        return (data.studentRoster ?? []).find((r) => r.email.toLowerCase() === email.toLowerCase());
-    }
-
     function validate() {
         const next = {};
-        const email = form.email.trim();
         if (!isStudent && !form.name.trim()) next.name = 'Enter the full name.';
-        const emailError = getEmailError(email);
-        if (emailError) {
-            next.email = emailError;
-        } else if (data.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
-            next.email = 'An account with this email already exists.';
-        } else if (isStudent && !findRosterRow(email)) {
-            next.email = 'This email is not on the approved student list. The coordinator must upload it first.';
-        }
+        const emailError = getEmailError(form.email.trim());
+        if (emailError) next.email = emailError;
         if (form.password.length < 8) next.password = 'Use at least 8 characters.';
         return next;
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         const next = validate();
         setErrors(next);
         if (Object.keys(next).length > 0) return;
 
-        const id = `u-${Date.now()}`;
-        const activationCode = generateActivationCode();
         const email = form.email.trim().toLowerCase();
-        const row = isStudent ? findRosterRow(email) : null;
-        const name = row ? row.name : form.name.trim();
-        updateCollection('users', (list) => [
-            ...list,
-            { id, name, email, password: form.password, role: form.role, status: ACCOUNT_STATUS.PENDING, activationCode },
-        ]);
-        if (row) {
-            updateCollection('studentRoster', (list) =>
-                list.map((r) => (r.id === row.id ? { ...r, hasAccount: true } : r)),
-            );
+        setBusy(true);
+        try {
+            // The back end checks the approved student list and duplicate emails, hashes the temporary password
+            // and writes the audit line.
+            const { data: user, activationCode } = await api.post('/users', {
+                role: form.role,
+                ...(isStudent ? {} : { name: form.name.trim() }),
+                email,
+                password: form.password,
+            });
+            if (isStudent) {
+                updateCollection('studentRoster', (list) =>
+                    list.map((r) => (r.email.toLowerCase() === email ? { ...r, hasAccount: true } : r)),
+                );
+            }
+            showToast(`Account created for ${user.name}.`);
+            setCreated({ name: user.name, email, activationCode });
+        } catch (error) {
+            if (error.details?.length) {
+                const found = {};
+                error.details.forEach((d) => { found[d.field] = d.message; });
+                setErrors(found);
+            } else if (error.status === 409) {
+                setErrors({ email: error.message });
+            } else {
+                showToast(error.message, 'error');
+            }
+        } finally {
+            setBusy(false);
         }
-        addAuditEvent({ userId: id, actorId: currentUser.id, action: 'account_created' });
-        showToast(`Account created for ${name}.`);
-        setCreated({ name, email, activationCode });
     }
 
     function addAnother() {
@@ -100,9 +102,11 @@ export default function AddUserPage() {
                     their inbox.
                 </p>
                 <div className="table__actions" style={{ marginTop: 16 }}>
-                    <Link className="btn" to={`/activate/${created.activationCode}`}>
-                        Open activation email (demo)
-                    </Link>
+                    {created.activationCode && (
+                        <Link className="btn" to={`/activate/${created.activationCode}`}>
+                            Open activation email (demo)
+                        </Link>
+                    )}
                     <Button variant="ghost" onClick={addAnother}>Add another user</Button>
                     <Link className="btn btn--ghost" to="/admin/users">Back to user accounts</Link>
                 </div>
@@ -152,7 +156,7 @@ export default function AddUserPage() {
                     onChange={(e) => setField('password', e.target.value)}
                     error={errors.password}
                 />
-                <Button type="submit" style={{ marginTop: 8 }}>Create account</Button>
+                <Button type="submit" disabled={busy} style={{ marginTop: 8 }}>Create account</Button>
             </form>
         </main>
     );

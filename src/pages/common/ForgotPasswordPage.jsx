@@ -1,21 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useData } from '../../hooks/useData';
-import { generateActivationCode } from '../../utils/activation';
+import { api } from '../../api/client';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { getEmailError } from '../../utils/emailRules';
 
 export default function ForgotPasswordPage() {
-    const { data, updateCollection } = useData();
     const [email, setEmail] = useState('');
     const [error, setError] = useState('');
     const [sent, setSent] = useState(false);
     const [code, setCode] = useState(null);
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
-        const target = email.trim().toLowerCase();
         const emailError = getEmailError(email);
         if (emailError) {
             setError(emailError);
@@ -23,17 +20,14 @@ export default function ForgotPasswordPage() {
         }
         setError('');
 
-        const user = data.users.find((u) => u.email.toLowerCase() === target && u.status === 'active');
-        if (user) {
-            const resetCode = generateActivationCode();
-            updateCollection('users', (list) =>
-                list.map((u) => (u.id === user.id ? { ...u, resetCode } : u)),
-            );
-            setCode(resetCode);
-        } else {
-            setCode(null);
+        try {
+            // The back end always gives the same answer, so nobody can find out which emails have accounts.
+            const { data: result } = await api.post('/auth/forgot-password', { email: email.trim() });
+            setCode(result.resetCode ?? null); // only sent outside production (no real email in this prototype)
+            setSent(true);
+        } catch (err) {
+            setError(err.message);
         }
-        setSent(true);
     }
 
     return (
