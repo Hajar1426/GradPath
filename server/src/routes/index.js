@@ -10,6 +10,7 @@ import auditEventsRoutes from './auditEvents.routes.js';
 import notificationsRoutes from './notifications.routes.js';
 import settingsRoutes from './settings.routes.js';
 import rosterRoutes from './roster.routes.js';
+import offeringsRoutes from './offerings.routes.js';
 
 const router = Router();
 
@@ -29,8 +30,9 @@ router.use('/audit-events', auditEventsRoutes);
 router.use('/notifications', notificationsRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/roster', rosterRoutes);
+router.use('/offerings', offeringsRoutes);
 // router.use('/degree-plans', degreePlansRoutes);
 // router.use('/annual-reports', annualReportsRoutes);
-// router.use('/offerings', offeringsRoutes);
+
 
 export default router;
