@@ -32,7 +32,7 @@ const fieldRules = (optional) => {
             .isString().withMessage('Course code is required').bail()
             .customSanitizer(normalizeCourseCode)
             .matches(COURSE_CODE_PATTERN).withMessage('Enter a course code like ICS 553'),
-        opt(body('title'))
+                body('title').optional() // ignored: the title comes from the course catalog
             .isString().withMessage('Course title is required').bail()
             .trim().notEmpty().withMessage('Course title is required').bail()
             .isLength({ max: 150 }).withMessage('Course title is too long (150 max)'),
