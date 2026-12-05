@@ -47,6 +47,7 @@ Load the demo data into MongoDB. Run both once (each can be run again at any tim
 ```
 npm run seed:users   # the 19 demo accounts (passwords are stored hashed) and the approved student list
 npm run seed         # replaces the announcements, resources, import history, availability overrides and course offerings
+npm run seed:planning # the demo degree plans, plan versions and course authorization requests (after seed:users)
 ```
 
 The API runs on http://localhost:5001/api. Check it with http://localhost:5001/api/health, which answers `{"data":{"status":"ok","db":"connected"}}`.
@@ -785,7 +786,7 @@ Sign in as **coordinator@kfupm.edu.sa** to make changes. Sign in as **dean@kfupm
 - **Availability** is worked out in `src/utils/computeAvailability.js` from the share of slots used: under 75% is **Available**, 75% or more is **Limited**, and 100% is **Unavailable**. A coordinator override always wins until it is removed. The student advisor directory (Member 2) uses the same function, so both sides always show the same result.
 - **Student import.** Rows are matched by email. A re-upload never resets whether a student has an account, and students missing from a new sheet are flagged, not deleted.
 - **Authorizations.** A decision only records approval or rejection. It never registers the student or changes a seat.
-- **Needs attention** (Home Page and Statistics) lists one row per reason: an unsatisfactory annual report, no advisor, and for students who signed up, four plan checks in `src/utils/progressRules.js`:
+- **Needs attention** (Home Page and Statistics) lists one row per reason: an unsatisfactory annual report, no advisor, and for students who signed up, four plan checks in `src/utils/progressRules.js` on their degree plan from `GET /api/degree-plans` (the demo plans in the browser are used if the server cannot be reached):
   - **No degree plan.**
   - **Behind plan:** fewer courses done (the plan's historical terms) than *terms so far × minimum load* (1 course part-time, 3 full-time), never more than the program needs (coursework credits ÷ 3, so 8 courses for MS CS). Terms so far counts Fall and Spring from the student's start term up to the current term; summer is not counted.
   - **Load below minimum:** fewer courses planned for the current term than the minimum load (not checked in summer or once all courses are done).

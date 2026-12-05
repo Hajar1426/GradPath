@@ -9,6 +9,7 @@ import StatCard from '../../components/coordinator/StatCard';
 import { BarChart, ColumnChart } from '../../components/coordinator/Charts';
 import { DownloadIcon } from '../../components/coordinator/Icons';
 import { useData } from '../../hooks/useData';
+import { useDegreePlans } from '../../hooks/useDegreePlans';
 import { useToast } from '../../hooks/useToast';
 import { AUTHORIZATION_STATUS, DEGREE, STUDY_LOAD } from '../../data/statusValues';
 import { DEGREE_LABEL, STUDY_LOAD_LABEL } from '../../utils/studyRules';
@@ -24,6 +25,7 @@ function list(value) {
 
 export default function StatisticsPage() {
     const { data } = useData();
+    const plans = useDegreePlans();
     const { showToast } = useToast();
     const [term, setTerm] = useState('all');
     const [program, setProgram] = useState('all');
@@ -86,7 +88,7 @@ const loadMax = Math.max(1, ...advisorLoad.map((a) => Math.max(a.capacity, a.val
     const exceptions = buildExceptions(data, filters, openedAt).filter(
         (e) => program === 'all' || e.area !== 'Students' || records.some((r) => r.name === e.item),
     );
-    const attention = studentsNeedingAttention(data).filter((a) => program === 'all' || a.program === program);
+    const attention = studentsNeedingAttention(data, undefined, plans).filter((a) => program === 'all' || a.program === program);
 
     function handleExport() {
         const stamp = new Date().toISOString().slice(0, 10);
