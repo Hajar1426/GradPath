@@ -7,6 +7,8 @@ import ConfirmationDialog from '../../components/common/ConfirmationDialog';
 
 import PlanChecklist from '../../components/planning/PlanChecklist';
 import PlanBoard from '../../components/planning/PlanBoard';
+import PlanHistory from '../../components/planning/PlanHistory';
+import Alert from '../../components/common/Alert';
 import CoursePicker from '../../components/planning/CoursePicker';
 
 import { useAuth } from '../../hooks/useAuth';
@@ -16,7 +18,8 @@ import { useToast } from '../../hooks/useToast';
 
 import { validatePlan } from '../../utils/validatePlan';
 import { programLabel } from '../../data/programRules';
-import { fetchMyPlan, saveMyDraft, submitMyPlan } from '../../api/degreePlans';
+import { fetchMyPlan, fetchPlanVersions, saveMyDraft, submitMyPlan } from '../../api/degreePlans';
+import { PLAN_STATUS } from '../../data/statusValues';
 
 // Copies the saved terms so the page can edit them without changing the store.
 function copyTerms(plan) {
@@ -65,6 +68,26 @@ export default function DegreePlanBuilderPage() {
             active = false;
         };
     }, [currentUser.id, replaceCollection, showToast]);
+
+    // ---------------------------------------------------------
+    // FEEDBACK AND HISTORY (every submitted version, from the server)
+    // ---------------------------------------------------------
+
+    const [versions, setVersions] = useState([]);
+    const planId = plan?.id;
+
+    useEffect(() => {
+        if (loading || !planId) return; // wait until the server's plan is loaded
+        let active = true;
+        fetchPlanVersions(planId)
+            .then((list) => {
+                if (active) setVersions(list);
+            })
+            .catch((error) => console.error('Could not load the plan history:', error.message));
+        return () => {
+            active = false;
+        };
+    }, [loading, planId]);
 
     // The page edits a copy of the saved terms. When the saved plan changes
 // (first load or after Save draft), the copy is reset during render.
@@ -306,6 +329,8 @@ if (plan !== syncedPlan) {
         try {
             // The server saves a frozen copy (a new version) and marks the plan submitted.
             const { plan: saved, version } = await submitMyPlan();
+            
+            setVersions((list) => [version, ...list]);
 
             updateCollection('planVersions', (versions) => [
                 ...versions,
@@ -333,7 +358,16 @@ if (plan !== syncedPlan) {
     // ---------------------------------------------------------
     // PAGE
     // ---------------------------------------------------------
-
+    // The advisor's latest decision, shown at the top while the plan has not been changed since.
+    const latestVersion = versions.reduce(
+        (latest, version) => (!latest || version.version > latest.version ? version : latest),
+        null
+    );
+    const latestDecision =
+        latestVersion?.decision &&
+        (plan.status === PLAN_STATUS.APPROVED || plan.status === PLAN_STATUS.CHANGES_REQUESTED)
+            ? latestVersion
+            : null;
     return (
         <main className="page page--plain plan-page">
             <div className="plan-page__header">
@@ -375,7 +409,18 @@ if (plan !== syncedPlan) {
                     </Button>
                 </div>
             </div>
-
+                        {latestDecision && (
+                <Alert
+                    variant={latestDecision.decision === 'approved' ? 'success' : 'warning'}
+                    title={
+                        latestDecision.decision === 'approved'
+                            ? 'Your advisor approved this plan'
+                            : 'Your advisor requested changes'
+                    }
+                >
+                    {latestDecision.comments?.at(-1)?.text}
+                </Alert>
+            )}
             <section className="panel plan-page__requirements">
                 <PlanChecklist
                     requirements={validation.requirements}
@@ -393,6 +438,11 @@ if (plan !== syncedPlan) {
                 />
             </section>
 
+            <PlanHistory
+                versions={versions}
+                emptyText="You have not submitted this plan yet. When you submit it, your advisor's feedback appears here."
+            />
+            
             <CoursePicker
                 open={Boolean(selectedTerm)}
                 term={selectedTerm}

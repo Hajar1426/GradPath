@@ -791,3 +791,68 @@
     justify-content: flex-end;
     gap: 0.5rem;
 }
+
+/* =========================================================
+   PLAN FEEDBACK AND HISTORY
+   ========================================================= */
+
+.plan-history h2 {
+    margin: 0 0 0.75rem;
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.plan-history__empty {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.72rem;
+}
+
+.plan-history__list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plan-history__item {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.plan-history__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.plan-history__date {
+    color: var(--color-muted);
+    font-size: 0.72rem;
+}
+
+.plan-history__comment {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--color-primary);
+    background: var(--color-bg);
+    border-radius: 0 8px 8px 0;
+}
+
+.plan-history__comment p {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 0.78rem;
+}
+
+.plan-history__comment span {
+    color: var(--color-muted);
+    font-size: 0.68rem;
+}
