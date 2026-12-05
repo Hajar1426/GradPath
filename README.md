@@ -42,7 +42,7 @@ Load the demo data into MongoDB. Run both once (each can be run again at any tim
 
 ```
 npm run seed:users   # the 19 demo accounts (passwords are stored hashed) and the approved student list
-npm run seed         # replaces the announcements, resources and import history
+npm run seed         # replaces the announcements, resources, import history, availability overrides and course offerings
 ```
 
 The API runs on http://localhost:5001/api. Check it with http://localhost:5001/api/health, which answers `{"data":{"status":"ok","db":"connected"}}`.
@@ -66,6 +66,8 @@ Run the front end at the same time (`npm run dev` in the project root). Vite sen
 All responses are JSON. Success: `{ "data": ... }`. Lists also have `"total"`. Error: `{ "error": { "message": "...", "details": [ ... ] } }`.
 
 Status codes: 200 and 201 success, 204 success with no body, 400 invalid input, 401 not signed in, 403 not allowed for your role, 404 not found, 409 conflict.
+
+**Testing with Postman.** Import the collections in `docs/` (Postman: Import, then choose the file). Each request has tests. Start the API, run `npm run seed`, then use **Run collection** to run a whole collection in order. `docs/GradPath.offerings.postman_collection.json` covers the course offerings API, including every error case.
 
 **Signing in.** `POST /api/auth/login` returns a `token`. Send it with every request that needs a signed-in user:
 
@@ -217,7 +219,124 @@ curl -X POST http://localhost:5001/api/imports \
 ```
 
 </details>
+
+#### Advisor availability overrides
+
+The history of the coordinator's manual changes to an advisor's availability (for example, unavailable during sabbatical leave). Each change adds a line; the history cannot be edited or deleted. To undo an override, add a `removed` line.
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/capacity-overrides` | query: `advisorId` | 200, list newest first |
+| POST | `/api/capacity-overrides` | `advisorId`*, `action`* (set, removed), `value` (available, limited, unavailable; required for `set`), `reason` (required for `set`), `by` | 201 |
+
+`*` required. The time of the change is `createdAt`.
+
+<details>
+<summary>Examples</summary>
+
+Set an override:
+
 ```
+curl -X POST http://localhost:5001/api/capacity-overrides \
+  -H "Content-Type: application/json" \
+  -d '{"advisorId":"adv-4","action":"set","value":"unavailable","reason":"On sabbatical leave for Term 261."}'
+```
+
+Missing reason (400):
+
+```json
+{
+  "error": {
+    "message": "Some fields are not valid",
+    "details": [{ "field": "reason", "message": "Write a reason for the override" }]
+  }
+}
+```
+
+</details>
+
+#### Course offerings
+
+The sections the coordinator opens each term. Students only see `published` ones. `title` and `area` are stored on the offering for now; they can come from the course catalog once that API exists.
+
+| Method | Route | Body / query | Success |
+| --- | --- | --- | --- |
+| GET | `/api/offerings` | query: `term` (`261`), `status` (draft, published, archived), `area` (A, B, C, D), `courseCode` (`ICS 553`), `search` (course code, title or instructor) | 200, newest term first, then by course and section |
+| GET | `/api/offerings/:id` | | 200 |
+| POST | `/api/offerings` | `courseCode`* (`ICS 553`), `title`*, `term`* (3 digits), `section` (default `01`), `area` (default `A`), `instructor`, `days` (`Sun Tue`; Sun to Thu), `time` (`08:00-09:15`), `seats` (0 to 200), `status` | 201 |
+| PATCH | `/api/offerings/:id` | any of the POST fields. Publish with `{"status":"published"}`, archive with `{"status":"archived"}`, restore with `{"status":"draft"}` | 200 |
+| DELETE | `/api/offerings/:id` | only an archived offering, otherwise 409 | 204 |
+
+`*` required. A new offering starts as `draft`. The same `courseCode` + `term` + `section` can exist only once (409). `days` and `time` are set together or left empty together. The server tidies the input: `ics553` is saved as `ICS 553`, section `1` as `01`, and `Tue Sun` as `Sun Tue`. `publishedAt` is set the first time the status becomes `published`. Every change is written to the audit log (`offering_created`, `offering_updated`, `offering_published`, `offering_archived`, `offering_deleted`).
+
+<details>
+<summary>Examples</summary>
+
+List the published offerings of term 261:
+
+```
+curl "http://localhost:5001/api/offerings?term=261&status=published"
+```
+
+Create:
+
+```
+curl -X POST http://localhost:5001/api/offerings \
+  -H "Content-Type: application/json" \
+  -d '{"courseCode":"ics 554","title":"Deep Learning","term":"262","section":"1","area":"A","instructor":"Dr. Yahya Osais","days":"Tue Sun","time":"11:00-12:15","seats":25}'
+```
+
+```json
+{
+  "data": {
+    "id": "6752a0d4c1b2c3d4e5f60a11",
+    "courseCode": "ICS 554",
+    "title": "Deep Learning",
+    "area": "A",
+    "term": "262",
+    "section": "01",
+    "instructor": "Dr. Yahya Osais",
+    "days": "Sun Tue",
+    "time": "11:00-12:15",
+    "seats": 25,
+    "status": "draft",
+    "publishedAt": null,
+    "createdAt": "2026-12-05T04:00:00.000Z",
+    "updatedAt": "2026-12-05T04:00:00.000Z"
+  }
+}
+```
+
+Invalid fields (400):
+
+```json
+{
+  "error": {
+    "message": "Some fields are not valid",
+    "details": [
+      { "field": "courseCode", "message": "Enter a course code like ICS 553" },
+      { "field": "term", "message": "Enter a 3-digit term, like 261" },
+      { "field": "seats", "message": "Enter a whole number of seats from 0 to 200" },
+      { "field": "time", "message": "Time should look like 08:00-09:15, and the end must be after the start" }
+    ]
+  }
+}
+```
+
+Same course, term and section again (409):
+
+```json
+{ "error": { "message": "Already exists: courseCode, term, section" } }
+```
+
+Deleting an offering that is not archived (409):
+
+```json
+{ "error": { "message": "Archive the offering before deleting it" } }
+```
+
+</details>
+
 #### Authentication
 
 | Method | Route | Who | Body | Success |
@@ -377,41 +496,6 @@ All demo accounts use the password **demo1234**.
 | Dean | dean@kfupm.edu.sa | Coordinator pages, **view only** |
 | Chairperson | chairperson@kfupm.edu.sa | Coordinator pages, **view only** |
 | Admin | admin@kfupm.edu.sa | User accounts, audit log, security settings |
-
-#### Advisor availability overrides
-
-The history of the coordinator's manual changes to an advisor's availability (for example, unavailable during sabbatical leave). Each change adds a line; the history cannot be edited or deleted. To undo an override, add a `removed` line.
-
-| Method | Route | Body / query | Success |
-| --- | --- | --- | --- |
-| GET | `/api/capacity-overrides` | query: `advisorId` | 200, list newest first |
-| POST | `/api/capacity-overrides` | `advisorId`*, `action`* (set, removed), `value` (available, limited, unavailable; required for `set`), `reason` (required for `set`), `by` | 201 |
-
-`*` required. The time of the change is `createdAt`.
-
-<details>
-<summary>Examples</summary>
-
-Set an override:
-
-```
-curl -X POST http://localhost:5001/api/capacity-overrides \
-  -H "Content-Type: application/json" \
-  -d '{"advisorId":"adv-4","action":"set","value":"unavailable","reason":"On sabbatical leave for Term 261."}'
-```
-
-Missing reason (400):
-
-```json
-{
-  "error": {
-    "message": "Some fields are not valid",
-    "details": [{ "field": "reason", "message": "Write a reason for the override" }]
-  }
-}
-```
-
-</details>
 
 ### Trying the sign-up flow
 
