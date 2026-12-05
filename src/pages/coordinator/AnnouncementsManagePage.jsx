@@ -57,7 +57,7 @@ export default function AnnouncementsManagePage() {
         try {
             if (action === 'publish') {
                 const reached = await publishAnnouncement(store, item, currentUser);
-                showToast(`Published. ${reached} people were notified.`);
+                showToast(reached ? `Published. ${reached} people were notified.` : 'Published.');
             } else {
                 const saved = await setAnnouncementStatus(item.id, PUBLISH_STATUS.ARCHIVED);
                 storeAnnouncement(updateCollection, saved);

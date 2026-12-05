@@ -97,15 +97,15 @@ Routes marked **Admin**, **Coordinator** and so on answer 403 to every other rol
 
 #### Announcements
 
-| Method | Route | Body / query | Success |
-| --- | --- | --- | --- |
-| GET | `/api/announcements` | query: `status` (draft, published, archived), `audience` (a role) | 200, list newest first |
-| GET | `/api/announcements/:id` | | 200 |
-| POST | `/api/announcements` | `title`*, `body`*, `audience`* (list of roles), `category` (general, deadline, meeting, policy), `status` | 201 |
-| PATCH | `/api/announcements/:id` | any of the POST fields | 200 |
-| DELETE | `/api/announcements/:id` | | 204 |
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/announcements` | Signed in | query: `status` (draft, published, archived), `audience` (a role) | 200, list newest first |
+| GET | `/api/announcements/:id` | Signed in | | 200 |
+| POST | `/api/announcements` | Coordinator | `title`*, `body`*, `audience`* (list of roles), `category` (general, deadline, meeting, policy), `status` | 201, `{ data, notified }` |
+| PATCH | `/api/announcements/:id` | Coordinator | any of the POST fields | 200, `{ data, notified }` |
+| DELETE | `/api/announcements/:id` | Coordinator | | 204 |
 
-`*` required. `publishedAt` is set by the server the first time the status becomes `published`.
+`*` required. `publishedAt` is set by the server the first time the status becomes `published`. At that moment the server also sends a notification to every active user in the audience (the `coordinator` audience includes the dean and chairperson; the author is left out) and writes an `announcement_published` audit line. `notified` says how many people got it. Publishing again after an archive does not notify a second time. The dean and chairperson can read but get 403 on changes.
 
 <details>
 <summary>Examples</summary>
@@ -114,7 +114,7 @@ Create:
 
 ```
 curl -X POST http://localhost:5001/api/announcements \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
   -d '{"title":"Term 261 offerings published","body":"Add courses to your plan.","audience":["student","advisor"],"category":"general","status":"published"}'
 ```
 
@@ -130,14 +130,15 @@ curl -X POST http://localhost:5001/api/announcements \
     "publishedAt": "2026-12-04T09:00:00.000Z",
     "createdAt": "2026-12-04T09:00:00.000Z",
     "updatedAt": "2026-12-04T09:00:00.000Z"
-  }
+  },
+  "notified": 12
 }
 ```
 
 Validation error (400):
 
 ```
-curl -X POST http://localhost:5001/api/announcements -H "Content-Type: application/json" -d '{"title":""}'
+curl -X POST http://localhost:5001/api/announcements -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" -d '{"title":""}'
 ```
 
 ```json
