@@ -5,6 +5,7 @@ import { RosterEntry } from '../models/RosterEntry.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateCode } from '../utils/codes.js';
+import { recordAudit, notify } from '../utils/audit.js';
 import { signToken } from '../utils/token.js';
 
 const RESET_LINK_MINUTES = 60;
@@ -31,13 +32,21 @@ export async function login(req, res) {
         throw ApiError.forbidden('Activate your account with the link in your email first.');
     }
 
-    // TODO (audit events): write a "sign_in" audit event here once the AuditEvent model exists.
+    await recordAudit({ user, action: 'sign_in' });
     res.json({ data: { token: signToken(user), user } }); // user has no secrets (see User.js)
 }
 
 // GET /api/auth/me   header: Authorization: Bearer <token>
 export function me(req, res) {
     res.json({ data: req.user });
+}
+
+// POST /api/auth/logout   header: Authorization: Bearer <token>
+// The token itself cannot be cancelled (it just expires), so this only writes the audit line.
+// The front end should still delete its saved token.
+export async function logout(req, res) {
+    await recordAudit({ user: req.user, action: 'sign_out' });
+    res.status(204).end();
 }
 
 // POST /api/auth/sign-up   body: { email, password, confirm }
@@ -57,7 +66,7 @@ export async function signUp(req, res) {
     }
 
     const activationCode = generateCode();
-    await User.create({
+    const created = await User.create({
         name: row.name,
         email: address,
         passwordHash: await User.hashPassword(password),
@@ -68,7 +77,7 @@ export async function signUp(req, res) {
     row.hasAccount = true;
     await row.save();
 
-    // TODO (audit events): "account_created".
+    await recordAudit({ user: created, actor: created, action: 'account_created' });
     res.status(201).json({
         data: { name: row.name, email: address, message: 'Check your email for the activation link.', ...demoOnly('activationCode', activationCode) },
     });
@@ -93,7 +102,7 @@ export async function activate(req, res) {
     user.status = ACCOUNT_STATUS.ACTIVE;
     user.activationCode = null; // a link works only once
     await user.save();
-    // TODO (audit events): "account_activated".
+    await recordAudit({ user, actor: user, action: 'account_activated' });
     res.json({ data: { message: 'Account activated. You can sign in now.' } });
 }
 
@@ -136,6 +145,12 @@ export async function resetPassword(req, res) {
     user.resetCode = null; // a link works only once
     user.resetExpiresAt = null;
     await user.save();
-    // TODO (audit events + notifications): "password_reset" and a "Password changed" notification.
+    await recordAudit({ user, actor: user, action: 'password_reset' });
+    await notify({
+        user,
+        title: 'Password changed',
+        body: 'Your password was changed. If this was not you, contact the administrator.',
+        link: '/settings',
+    });
     res.json({ data: { message: 'Password updated. Sign in with your new password.' } });
 }
