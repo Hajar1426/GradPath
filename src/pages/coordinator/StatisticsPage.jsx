@@ -9,6 +9,7 @@ import StatCard from '../../components/coordinator/StatCard';
 import { BarChart, ColumnChart } from '../../components/coordinator/Charts';
 import { DownloadIcon } from '../../components/coordinator/Icons';
 import { useData } from '../../hooks/useData';
+import { useAuthorizationRequests } from '../../hooks/useAuthorizationRequests';
 import { useDegreePlans } from '../../hooks/useDegreePlans';
 import { useToast } from '../../hooks/useToast';
 import { AUTHORIZATION_STATUS, DEGREE, STUDY_LOAD } from '../../data/statusValues';
@@ -25,6 +26,7 @@ function list(value) {
 
 export default function StatisticsPage() {
     const { data } = useData();
+    useAuthorizationRequests(); // requests from the server
     const plans = useDegreePlans();
     const { showToast } = useToast();
     const [term, setTerm] = useState('all');

@@ -9,6 +9,7 @@ import WeeklySchedule from '../../components/coordinator/WeeklySchedule';
 import OfferingsPanel from './OfferingsPanel';
 import RequestsPanel from './RequestsPanel';
 import { useData } from '../../hooks/useData';
+import { useAuthorizationRequests } from '../../hooks/useAuthorizationRequests';
 import { useToast } from '../../hooks/useToast';
 import { AUTHORIZATION_STATUS, PUBLISH_STATUS } from '../../data/statusValues';
 import { downloadXlsx } from '../../utils/downloadXlsx';
@@ -21,6 +22,7 @@ const TABS = [
 
 export default function CoursesSchedulePage() {
     const { data } = useData();
+    useAuthorizationRequests(); // requests from the server
     const { showToast } = useToast();
     const [params, setParams] = useSearchParams();
     const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'offerings';

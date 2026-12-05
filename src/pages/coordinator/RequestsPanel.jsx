@@ -6,7 +6,6 @@ import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import Alert from '../../components/common/Alert';
 import AuthorizationDecisionDialog from '../../components/coordinator/AuthorizationDecisionDialog';
-import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
@@ -14,46 +13,35 @@ import { AUTHORIZATION_STATUS } from '../../data/statusValues';
 import { formatDateTime } from '../../utils/formatDate';
 import { matchesSearch } from '../../utils/matchesSearch';
 import { nameOfUser } from '../../utils/coordinatorHelpers';
+import { decideRequest } from '../../api/courseAuthorizations';
 
 // Authorization requests tab of the Courses & Schedule page.
 export default function RequestsPanel() {
-    const { currentUser } = useAuth();
-    const { data, updateCollection, addNotification, addAuditEvent } = useData();
+    const { data, updateCollection } = useData();
     const { showToast } = useToast();
     const readOnly = useReadOnly();
     const [tab, setTab] = useState('pending');
     const [query, setQuery] = useState('');
     const [deciding, setDeciding] = useState(null); // { request, decision }
 
-    const all = (data.courseAuthorizations ?? []).map((r) => ({ ...r, studentName: nameOfUser(data, r.studentId) }));
+    // Requests from the server carry the student's name; demo requests only have the user id.
+    const all = (data.courseAuthorizations ?? []).map((r) => ({ ...r, studentName: r.studentName ?? nameOfUser(data, r.studentId) }));
     const pending = all.filter((r) => r.status === AUTHORIZATION_STATUS.PENDING);
     const decided = all.filter((r) => r.status !== AUTHORIZATION_STATUS.PENDING);
     const rows = (tab === 'pending' ? pending : decided).filter((r) => matchesSearch(query, r.studentName, r.courseCode, r.term));
 
-    function decide(note) {
+    async function decide(note) {
         const { request, decision } = deciding;
         const approved = decision === AUTHORIZATION_STATUS.APPROVED;
-        updateCollection('courseAuthorizations', (list) =>
-            list.map((r) =>
-                r.id === request.id ? { ...r, status: decision, note, decidedAt: new Date().toISOString(), decidedBy: currentUser.id } : r,
-            ),
-        );
-        addNotification({
-            userId: request.studentId,
-            title: approved ? `Authorization approved: ${request.courseCode}` : `Authorization rejected: ${request.courseCode}`,
-            body: approved
-                ? `Your authorization for ${request.courseCode} (term ${request.term}) was approved.${note ? ' Note: ' + note : ''} You are not registered yet: continue in the university portal to register.`
-                : `Your authorization for ${request.courseCode} (term ${request.term}) was not approved. Reason: ${note}`,
-            link: '/student/authorizations',
-        });
-        addAuditEvent({
-            userId: request.studentId,
-            actorId: currentUser.id,
-            action: approved ? 'authorization_approved' : 'authorization_rejected',
-            detail: `${request.courseCode} term ${request.term}`,
-        });
-        showToast(approved ? `Approved. ${request.studentName} was notified.` : `Rejected. ${request.studentName} was notified.`);
         setDeciding(null);
+        try {
+            // The server saves the decision, notifies the student and writes the audit line.
+            const saved = await decideRequest(request.id, decision, note);
+            updateCollection('courseAuthorizations', (list) => list.map((r) => (r.id === saved.id ? saved : r)));
+            showToast(approved ? `Approved. ${request.studentName} was notified.` : `Rejected. ${request.studentName} was notified.`);
+        } catch (error) {
+            showToast(`Could not save the decision: ${error.message}`, 'error');
+        }
     }
 
     const columns = [
