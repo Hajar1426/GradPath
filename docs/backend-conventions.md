@@ -71,7 +71,7 @@ Validate twice: express-validator rules on the route (clear messages for the use
 | --- | --- |
 | 1 Hajar (accounts, admin) | auth (sign in, sign up, activate, reset), users, roster, notifications, audit events, settings |
 | 2 Leen (advising) | advisors, students (advising records), removed annual reports |
-| 3 Zainab (planning) | courses, degree plans, plan versions, course authorizations (create) |
-| 4 Maha (coordinator) | announcements, resources, imports, attention items, offerings, capacity overrides, course authorizations (decide) |
+| 3 Zainab (planning) | courses, degree plans, plan versions |
+| 4 Maha (coordinator) | announcements, resources, imports, attention items, offerings, capacity overrides |
 
 Auth comes first because every other route needs `requireAuth` and `requireRole`. Agree on it (JWT in an `Authorization` header is the simplest) and on bcrypt for passwords before the rest is merged.
