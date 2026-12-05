@@ -128,3 +128,8 @@ export const programRules = {
         thesis: 'SEC 610',
     },
 };
+// Turns a program key into the name people read.
+// programLabel('phd_computer_science') -> 'PhD Computer Science'
+export function programLabel(key) {
+    return programRules[key]?.name ?? key ?? '';
+}
