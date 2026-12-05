@@ -1,5 +1,6 @@
 import { matchedData } from 'express-validator';
 import { Advisor } from '../models/Advisor.js';
+import { Student } from '../models/Student.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ROLES } from '../constants/statusValues.js';
 
@@ -10,7 +11,17 @@ export async function listAdvisors(req, res) {
     if (department) filter.department = department;
 
     const items = await Advisor.find(filter).sort({ name: 1 });
-    res.json({ data: items, total: items.length });
+
+    // How many students each advisor has, counted in one query. Students cannot list other students,
+    // so the directory needs this number to show each advisor's availability.
+    const counts = await Student.aggregate([
+        { $match: { advisorId: { $in: items.map((a) => a._id) } } },
+        { $group: { _id: '$advisorId', count: { $sum: 1 } } },
+    ]);
+    const countOf = new Map(counts.map((c) => [String(c._id), c.count]));
+    const data = items.map((a) => ({ ...a.toJSON(), assignedCount: countOf.get(String(a._id)) ?? 0 }));
+
+    res.json({ data, total: data.length });
 }
 
 // GET /api/advisors/me  (the signed-in advisor's own profile)
@@ -24,7 +35,8 @@ export async function getMyProfile(req, res) {
 export async function getAdvisor(req, res) {
     const item = await Advisor.findById(req.params.id);
     if (!item) throw ApiError.notFound('Advisor not found');
-    res.json({ data: item });
+    const assignedCount = await Student.countDocuments({ advisorId: item._id });
+    res.json({ data: { ...item.toJSON(), assignedCount } });
 }
 
 // POST /api/advisors  (coordinator or admin)
