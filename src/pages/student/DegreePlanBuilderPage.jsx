@@ -16,7 +16,7 @@ import { useToast } from '../../hooks/useToast';
 
 import { validatePlan } from '../../utils/validatePlan';
 import { programLabel } from '../../data/programRules';
-import { PLAN_STATUS } from '../../data/statusValues';
+import { fetchMyPlan, saveMyDraft, submitMyPlan } from '../../api/degreePlans';
 
 // Copies the saved terms so the page can edit them without changing the store.
 function copyTerms(plan) {
@@ -28,13 +28,43 @@ function copyTerms(plan) {
 
 export default function DegreePlanBuilderPage() {
     const { currentUser } = useAuth();
-    const { data, updateCollection } = useData();
+    const { data, updateCollection, replaceCollection } = useData();
     const studentInfo = useStudentInfo();
     const { showToast } = useToast();
 
     const plan = data.degreePlans.find(
         (item) => item.userId === currentUser.id
     );
+
+    // ---------------------------------------------------------
+    // LOAD THE PLAN FROM THE SERVER
+    // ---------------------------------------------------------
+    // The server stores the student's database id in userId, but pages compare
+    // plan.userId with currentUser.id (demo accounts keep their old local id),
+    // so the loaded plan gets the signed-in user's id.
+
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        let active = true; // ignore the answer if the page closed before it arrived
+
+        fetchMyPlan()
+            .then((saved) => {
+                if (active) replaceCollection('degreePlans', [{ ...saved, userId: currentUser.id }]);
+            })
+            .catch((error) => {
+                if (!active) return;
+                if (error.status === 404) replaceCollection('degreePlans', []); // no plan yet
+                else showToast(`Could not load your degree plan: ${error.message}`);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [currentUser.id, replaceCollection, showToast]);
 
     // The page edits a copy of the saved terms. When the saved plan changes
 // (first load or after Save draft), the copy is reset during render.
@@ -82,6 +112,21 @@ if (plan !== syncedPlan) {
     // ---------------------------------------------------------
     // NO PLAN
     // ---------------------------------------------------------
+
+    if (loading) {
+        return (
+            <main className="page page--plain plan-page">
+                <PageHeader
+                    title="Degree Plan"
+                    subtitle="Build and review your academic plan."
+                />
+
+                <section className="panel">
+                    <p>Loading your degree plan…</p>
+                </section>
+            </main>
+        );
+    }
 
     if (!plan) {
         return (
@@ -214,36 +259,32 @@ if (plan !== syncedPlan) {
     // SAVE DRAFT
     // ---------------------------------------------------------
 
-    function saveDraft() {
-        updateCollection('degreePlans', (plans) =>
-            plans.map((item) =>
-                item.id === plan.id
-                    ? {
-                          ...item,
+    async function saveDraft() {
+        try {
+            const saved = await saveMyDraft(terms);
 
-                          terms: terms.map((term) => ({
-                              ...term,
-                              courses: [
-                                  ...(term.courses ?? []),
-                              ],
-                          })),
+            updateCollection('degreePlans', (plans) =>
+                plans.map((item) =>
+                    item.id === plan.id
+                        ? { ...saved, userId: currentUser.id }
+                        : item
+                )
+            );
 
-                          status: PLAN_STATUS.DRAFT,
-                          updatedAt:
-                              new Date().toISOString(),
-                      }
-                    : item
-            )
-        );
-
-        showToast('Degree plan draft saved.');
+            showToast('Degree plan draft saved.');
+        } catch (error) {
+            // For example: "Not in the course catalog: ICS 999"
+            showToast(
+                `Could not save: ${error.details?.[0]?.message ?? error.message}`
+            );
+        }
     }
 
     // ---------------------------------------------------------
     // SUBMIT FOR ADVISOR REVIEW
     // ---------------------------------------------------------
 
-    function submitPlan() {
+    async function submitPlan() {
         if (hasUnsavedChanges) {
             showToast(
                 'Save your draft before submitting.'
@@ -262,51 +303,31 @@ if (plan !== syncedPlan) {
             return;
         }
 
-        const submittedAt =
-            new Date().toISOString();
+        try {
+            // The server saves a frozen copy (a new version) and marks the plan submitted.
+            const { plan: saved, version } = await submitMyPlan();
 
-        const nextVersion =
-            (plan.currentVersion ?? 0) + 1;
+            updateCollection('planVersions', (versions) => [
+                ...versions,
+                version,
+            ]);
 
-        const submittedTerms = terms.map((term) => ({
-            ...term,
-            courses: [...(term.courses ?? [])],
-        }));
+            updateCollection('degreePlans', (plans) =>
+                plans.map((item) =>
+                    item.id === plan.id
+                        ? { ...saved, userId: currentUser.id }
+                        : item
+                )
+            );
 
-        // Create a permanent snapshot of this submission.
-        updateCollection('planVersions', (versions) => [
-            ...versions,
-            {
-                id: `plan-version-${Date.now()}`,
-                planId: plan.id,
-                version: nextVersion,
-                terms: submittedTerms,
-                submittedAt,
-                decision: null,
-                comments: [],
-            },
-        ]);
-
-        // Update the active degree plan.
-        updateCollection('degreePlans', (plans) =>
-            plans.map((item) =>
-                item.id === plan.id
-                    ? {
-                          ...item,
-                          terms: submittedTerms,
-                          status: PLAN_STATUS.SUBMITTED,
-                          currentVersion: nextVersion,
-                          updatedAt: submittedAt,
-                      }
-                    : item
-            )
-        );
-
-        setSubmitDialogOpen(false);
-
-        showToast(
-            'Degree plan submitted for advisor review.'
-        );
+            showToast(
+                'Degree plan submitted for advisor review.'
+            );
+        } catch (error) {
+            showToast(`Could not submit: ${error.message}`);
+        } finally {
+            setSubmitDialogOpen(false);
+        }
     }
 
     // ---------------------------------------------------------
