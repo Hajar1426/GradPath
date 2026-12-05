@@ -3,31 +3,28 @@ import PageHeader from '../../components/layout/PageHeader';
 import SearchBar from '../../components/common/SearchBar';
 import Select from '../../components/common/Select';
 import DataTable from '../../components/common/DataTable';
-import { useData } from '../../hooks/useData';
+import { useApiList } from '../../hooks/useApiList';
 import { formatDateTime } from '../../utils/formatDate';
 import { matchesSearch } from '../../utils/matchesSearch';
 import { labelFor } from '../../utils/auditLabels';
 
 
 export default function AuditLogPage() {
-    const { data } = useData();
+    // The audit events come from the database. The back end adds the account and actor names.
+    const { items, loading, error } = useApiList('/audit-events?limit=200');
     const [query, setQuery] = useState('');
     const [action, setAction] = useState('all');
 
-    const events = (data.auditEvents ?? []).map((event) => {
-        const user = data.users.find((u) => u.id === event.userId);
-        const actor = data.users.find((u) => u.id === event.actorId);
-        return {
-            id: event.id,
-            at: event.at,
-            action: event.action,
-            label: labelFor(event.action),
-            detail: event.detail ?? '',
-            userName: event.userId ? (user?.name ?? 'Unknown user') : 'Whole system',
-            userEmail: user?.email ?? '',
-            actorName: event.actorId ? (actor?.name ?? 'Unknown user') : 'The user',
-        };
-    });
+    const events = items.map((event) => ({
+        id: event.id,
+        at: event.createdAt,
+        action: event.action,
+        label: labelFor(event.action),
+        detail: event.detail ?? '',
+        userName: event.user ? event.user.name : 'Whole system',
+        userEmail: event.user?.email ?? '',
+        actorName: event.actor ? event.actor.name : 'The user',
+    }));
 
     const actionOptions = [
         { value: 'all', label: 'All actions' },
@@ -68,13 +65,15 @@ export default function AuditLogPage() {
         <main className="page">
             <PageHeader title="Audit log" subtitle="A record of changes to user accounts, newest first." />
 
+            {error && <p className="error" role="alert">Could not load the audit log: {error.message}</p>}
+
             <div className="filters">
                 <SearchBar value={query} onChange={setQuery} placeholder="Search by account, person or action" label="Search audit log" />
                 <Select label="Action" options={actionOptions} value={action} onChange={(e) => setAction(e.target.value)} />
             </div>
 
             <p className="hint" aria-live="polite">
-                Showing {rows.length} of {events.length} events
+                {loading ? 'Loading events…' : `Showing ${rows.length} of ${events.length} events`}
             </p>
 
             <DataTable

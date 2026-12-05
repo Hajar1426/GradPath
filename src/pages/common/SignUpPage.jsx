@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
-import { ROLES, ACCOUNT_STATUS } from '../../data/statusValues';
 import { HOME_BY_ROLE } from '../../utils/roles';
-import { generateActivationCode } from '../../utils/activation';
+import { api } from '../../api/client';
 import { getEmailError } from '../../utils/emailRules';
 import BackLink from '../../components/common/BackLink.jsx';
 import Input from '../../components/common/Input';
@@ -12,10 +11,11 @@ import Button from '../../components/common/Button';
 
 export default function SignUpPage() {
     const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent } = useData();
+    const { updateCollection } = useData();
     const [form, setForm] = useState({ email: '', password: '', confirm: '' });
     const [errors, setErrors] = useState({});
     const [created, setCreated] = useState(null);
+    const [busy, setBusy] = useState(false);
 
     if (currentUser) {
         return <Navigate to={HOME_BY_ROLE[currentUser.role]} replace />;
@@ -25,56 +25,46 @@ export default function SignUpPage() {
         setForm((prev) => ({ ...prev, [field]: value }));
     }
 
-    function findRosterRow(email) {
-        return (data.studentRoster ?? []).find((r) => r.email.toLowerCase() === email.toLowerCase());
-    }
-
     function validate() {
         const next = {};
-        const email = form.email.trim();
-        const emailError = getEmailError(email);
-        if (emailError) {
-            next.email = emailError;
-        } else {
-            const row = findRosterRow(email);
-            if (!row) {
-                next.email = 'We could not find this email in the approved student list. Contact the coordinator.';
-            } else if (row.hasAccount || data.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
-                next.email = 'An account with this email already exists.';
-            }
-        }
+        const emailError = getEmailError(form.email.trim());
+        if (emailError) next.email = emailError;
         if (form.password.length < 8) next.password = 'Password must be at least 8 characters.';
         if (form.confirm !== form.password) next.confirm = 'Passwords do not match.';
         return next;
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         const next = validate();
         setErrors(next);
         if (Object.keys(next).length > 0) return;
 
         const email = form.email.trim().toLowerCase();
-        const row = findRosterRow(email);
-        const id = `u-${Date.now()}`;
-        const activationCode = generateActivationCode();
-        updateCollection('users', (list) => [
-            ...list,
-            {
-                id,
-                name: row.name,
+        setBusy(true);
+        try {
+            // The back end checks the approved student list, creates the pending account and hashes the password.
+            const { data: result } = await api.post('/auth/sign-up', {
                 email,
                 password: form.password,
-                role: ROLES.STUDENT,
-                status: ACCOUNT_STATUS.PENDING,
-                activationCode,
-            },
-        ]);
-        updateCollection('studentRoster', (list) =>
-            list.map((r) => (r.id === row.id ? { ...r, hasAccount: true } : r)),
-        );
-        addAuditEvent({ userId: id, actorId: id, action: 'account_created' });
-        setCreated({ name: row.name, email, activationCode });
+                confirm: form.confirm,
+            });
+            // Keep the local approved list in step for the pages that still read it.
+            updateCollection('studentRoster', (list) =>
+                list.map((r) => (r.email.toLowerCase() === email ? { ...r, hasAccount: true } : r)),
+            );
+            setCreated({ name: result.name, email, activationCode: result.activationCode });
+        } catch (error) {
+            if (error.details?.length) {
+                const found = {};
+                error.details.forEach((d) => { found[d.field] = d.message; });
+                setErrors(found);
+            } else {
+                setErrors({ email: error.message });
+            }
+        } finally {
+            setBusy(false);
+        }
     }
 
     if (created) {
@@ -90,9 +80,11 @@ export default function SignUpPage() {
                     in your inbox.
                 </p>
                 <p style={{ marginTop: 16 }}>
-                    <Link className="btn" to={`/activate/${created.activationCode}`}>
-                        Open activation email (demo)
-                    </Link>
+                    {created.activationCode && (
+                        <Link className="btn" to={`/activate/${created.activationCode}`}>
+                            Open activation email (demo)
+                        </Link>
+                    )}
                 </p>
             </main>
         );
@@ -132,7 +124,7 @@ export default function SignUpPage() {
                     onChange={(e) => setField('confirm', e.target.value)}
                     error={errors.confirm}
                 />
-                <Button type="submit" style={{ marginTop: 8 }}>Create account</Button>
+                <Button type="submit" disabled={busy} style={{ marginTop: 8 }}>Create account</Button>
             </form>
             <p className="hint">
                 Already have an account? <Link to="/sign-in">Sign in</Link>
