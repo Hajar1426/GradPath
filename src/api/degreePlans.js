@@ -44,3 +44,13 @@ export async function decidePlan(planId, decision, comment) {
     const { data } = await api.post(`/degree-plans/${planId}/decision`, { decision, comment: comment || undefined });
     return data;
 }
+
+// Plans in the advisor list come with userId = { id, name, email }. Pages find students by
+// their local id (demo accounts keep their old local id), so use the local user with the same email.
+export function withLocalUser(plan, users = []) {
+    const owner = plan.userId;
+    if (!owner || typeof owner !== 'object') return plan;
+    const email = owner.email?.toLowerCase();
+    const local = users.find((user) => user.email?.toLowerCase() === email);
+    return { ...plan, userId: local?.id ?? owner.id };
+}

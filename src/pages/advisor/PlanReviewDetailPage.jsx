@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import PageHeader from '../../components/layout/PageHeader';
@@ -10,8 +10,10 @@ import PlanBoard from '../../components/planning/PlanBoard';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
+import { useServerPlans } from '../../hooks/useServerPlans';
+import { decidePlan, fetchPlanVersions } from '../../api/degreePlans';
 
-import { PLAN_STATUS, ROLES } from '../../data/statusValues';
+import { ROLES } from '../../data/statusValues';
 import { programLabel } from '../../data/programRules';
 
 export default function PlanReviewDetailPage() {
@@ -22,13 +24,35 @@ export default function PlanReviewDetailPage() {
     const {
         data,
         updateCollection,
-        addNotification,
     } = useData();
 
     const { showToast } = useToast();
 
     const [comment, setComment] = useState('');
     const [decision, setDecision] = useState(null);
+    
+    // ---------------------------------------------------------
+    // LOAD FROM THE SERVER: all plans, then this plan's versions
+    // ---------------------------------------------------------
+
+    const { loading } = useServerPlans();
+
+    useEffect(() => {
+        let active = true;
+        fetchPlanVersions(id)
+            .then((versions) => {
+                if (!active) return;
+                // Keep other plans' versions, replace this plan's with the server's copy.
+                updateCollection('planVersions', (list) => [
+                    ...(list ?? []).filter((version) => version.planId !== id),
+                    ...versions,
+                ]);
+            })
+            .catch((error) => console.error('Could not load plan versions:', error.message));
+        return () => {
+            active = false;
+        };
+    }, [id, updateCollection]);
 
     const advisor = (data.advisors ?? []).find(
         (item) => item.userId === currentUser.id
@@ -56,7 +80,16 @@ export default function PlanReviewDetailPage() {
     const allowed = isAdvisor
         ? Boolean(advisor && student && student.advisorId === advisor.id)
         : true;
-
+    if (loading) {
+        return (
+            <main className="page page--plain">
+                <PageHeader
+                    title="Degree Plan Review"
+                    subtitle="Loading the degree plan…"
+                />
+            </main>
+        );
+    }
     if (!plan || !allowed) {
         return (
             <main className="page page--plain">
@@ -81,78 +114,45 @@ export default function PlanReviewDetailPage() {
     const reviewTerms =
         latestVersion?.terms ?? plan.terms ?? [];
 
-    function submitDecision() {
+        async function submitDecision() {
         if (!decision) {
             return;
         }
 
-        const decidedAt = new Date().toISOString();
+        try {
+            // The server updates the plan and its latest version, and notifies the student.
+            const { plan: saved, version } = await decidePlan(
+                plan.id,
+                decision,
+                comment.trim()
+            );
 
-        const nextStatus =
-            decision === 'approved'
-                ? PLAN_STATUS.APPROVED
-                : PLAN_STATUS.CHANGES_REQUESTED;
-
-        updateCollection('degreePlans', (plans) =>
-            plans.map((item) =>
-                item.id === plan.id
-                    ? {
-                          ...item,
-                          status: nextStatus,
-                          updatedAt: decidedAt,
-                      }
-                    : item
-            )
-        );
-
-        if (latestVersion) {
-            updateCollection('planVersions', (versions) =>
-                versions.map((version) =>
-                    version.id === latestVersion.id
-                        ? {
-                              ...version,
-                              decision,
-                              decidedAt,
-                              comments: comment.trim()
-                                  ? [
-                                        ...(version.comments ??
-                                            []),
-                                        {
-                                            id: `comment-${Date.now()}`,
-                                            authorId:
-                                                currentUser.id,
-                                            text: comment.trim(),
-                                            at: decidedAt,
-                                        },
-                                    ]
-                                  : version.comments ?? [],
-                          }
-                        : version
+            updateCollection('degreePlans', (plans) =>
+                plans.map((item) =>
+                    item.id === plan.id
+                        ? { ...saved, userId: plan.userId }
+                        : item
                 )
             );
-        }
 
-        addNotification({
-            userId: plan.userId,
-            title:
+            updateCollection('planVersions', (versions) =>
+                versions.map((item) =>
+                    item.id === version.id ? version : item
+                )
+            );
+
+            setComment('');
+
+            showToast(
                 decision === 'approved'
-                    ? 'Degree plan approved'
-                    : 'Degree plan changes requested',
-            message:
-                comment.trim() ||
-                (decision === 'approved'
-                    ? 'Your advisor approved your degree plan.'
-                    : 'Your advisor requested changes to your degree plan.'),
-        });
-
-        setDecision(null);
-        setComment('');
-
-        showToast(
-            decision === 'approved'
-                ? 'Degree plan approved.'
-                : 'Changes requested from the student.'
-        );
+                    ? 'Degree plan approved.'
+                    : 'Changes requested from the student.'
+            );
+        } catch (error) {
+            showToast(`Could not save the decision: ${error.message}`);
+        } finally {
+            setDecision(null);
+        }
     }
 
     return (

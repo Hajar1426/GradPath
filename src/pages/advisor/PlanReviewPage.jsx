@@ -7,10 +7,12 @@ import { ROLES } from '../../data/statusValues';
 import { programLabel } from '../../data/programRules';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
+import { useServerPlans } from '../../hooks/useServerPlans';
 
 export default function PlanReviewPage() {
     const { currentUser } = useAuth();
     const { data } = useData();
+    const { loading, error } = useServerPlans(); // plans come from the back end
 
     const advisor = (data.advisors ?? []).find(
         (item) => item.userId === currentUser.id
@@ -53,7 +55,11 @@ export default function PlanReviewPage() {
             />
 
             <section className="panel">
-                {plans.length === 0 ? (
+                {loading ? (
+                    <p>Loading degree plans…</p>
+                ) : error ? (
+                    <p>Could not load degree plans: {error.message}</p>
+                ) : plans.length === 0 ? (
                     <EmptyState
                         title="No degree plans"
                         message={
