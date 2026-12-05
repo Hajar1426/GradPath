@@ -4,7 +4,7 @@ import PageHeader from '../../components/layout/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';
 import { ROLES } from '../../data/statusValues';
-
+import { programLabel } from '../../data/programRules';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 
@@ -84,7 +84,7 @@ export default function PlanReviewPage() {
                                             )}
                                         </td>
 
-                                        <td>{plan.program}</td>
+                                        <td>{programLabel(plan.program)}</td>
 
                                         <td>
                                             Version{' '}

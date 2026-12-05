@@ -15,7 +15,7 @@ import { useStudentInfo } from '../../hooks/useStudentInfo';
 import { useToast } from '../../hooks/useToast';
 
 import { validatePlan } from '../../utils/validatePlan';
-import { programRules } from '../../data/programRules';
+import { programLabel } from '../../data/programRules';
 import { PLAN_STATUS } from '../../data/statusValues';
 
 export default function DegreePlanBuilderPage() {
@@ -318,9 +318,10 @@ export default function DegreePlanBuilderPage() {
                 <PageHeader
                     title="Degree Plan"
                     subtitle={
-                        `${programRules[plan.program]?.name ?? plan.program} • ` +
-                        `Area ${plan.majorArea}`
-                    }
+    plan.majorArea
+        ? `${programLabel(plan.program)} • Area ${plan.majorArea}`
+        : programLabel(plan.program)
+}
                 />
 
                 <div className="plan-page__actions">
