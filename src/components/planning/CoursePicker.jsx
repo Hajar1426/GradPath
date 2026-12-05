@@ -97,6 +97,14 @@ export default function CoursePicker({
                         ? 'Add a course you successfully completed in this term.'
                         : 'Choose a course to include in your academic plan.'}
                 </p>
+                
+                {!historical && (
+                    <p className="course-picker__notice" role="note">
+                        Planning only: adding a course to your plan does not
+                        register you. Register in the university portal when
+                        registration opens.
+                    </p>
+                )}
 
                 <div className="course-picker__filters">
                     <Input

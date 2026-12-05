@@ -6,6 +6,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
 import ConfirmationDialog from '../../components/common/ConfirmationDialog';
 import PlanBoard from '../../components/planning/PlanBoard';
+import PlanHistory from '../../components/planning/PlanHistory';
 
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
@@ -175,6 +176,13 @@ export default function PlanReviewDetailPage() {
                     courses={data.courses ?? []}
                 />
             </section>
+            
+            <PlanHistory
+                title="Version history"
+                versions={(data.planVersions ?? []).filter((version) => version.planId === plan.id)}
+                emptyText="This plan has not been submitted yet."
+                showChanges
+            />
     {isAdvisor && (
             <section className="panel plan-review__decision">
                 <div>

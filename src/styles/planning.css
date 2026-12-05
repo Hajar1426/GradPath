@@ -856,3 +856,18 @@
     color: var(--color-muted);
     font-size: 0.68rem;
 }
+
+.plan-history__changes {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.72rem;
+}
+
+.course-picker__notice {
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    background: var(--color-warning-bg);
+    color: var(--color-text);
+    font-size: 0.68rem;
+}
