@@ -886,6 +886,120 @@ Sign in as **admin@kfupm.edu.sa**. The sidebar of every role is built from the s
 - Accounts, passwords (stored as bcrypt hashes), the audit log, notifications and the security setting are in the MongoDB database, so every browser sees the same data.
 - Other pages still keep their own copy in the browser. Use **Settings → Reset demo data** to start those again.
 
+#### Advisors (Member 2)
+
+**Demo data:** `npm run seed:advising` in `server/` (after `npm run seed:users`) loads the 6 demo advisors and the 11 demo advising records. It replaces both collections and links them to the demo accounts by email. The front end loads both lists when someone signs in (`src/hooks/useServerAdvising.js`); advisors keep their demo ids (`adv-1`, ...) in the browser so the coordinator's override history still matches.
+
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/advisors` | Signed in | query: `department` (e.g. ICS) | 200, list sorted by name. Each advisor has `assignedCount` (how many students they have) |
+| GET | `/api/advisors/me` | Advisor | | 200, the signed-in advisor's own profile (404 if no profile is linked to the account) |
+| GET | `/api/advisors/:id` | Signed in | | 200, with `assignedCount` |
+| POST | `/api/advisors` | Coordinator, admin | `name`*, `email`* (@kfupm.edu.sa), `department`*, `title`, `degree`, `office`, `officeHours`, `bio`, `researchAreas` (list), `courses` (list), `capacity` (0 to 20, default 5), `userId` (the advisor's account, or null) | 201 |
+| PATCH | `/api/advisors/:id` | Coordinator, admin, or the advisor on their own profile | any of the POST fields | 200 |
+| DELETE | `/api/advisors/:id` | Coordinator, admin | | 204 |
+
+`*` required. An email can only be used once (409). An advisor can edit only their own profile (403 on anyone else's), and the server ignores `email`, `capacity` and `userId` when an advisor sends them, because the coordinator manages those. `coordinatorOverride` is never accepted here: only the coordinator's availability override sets it. Availability itself is not stored; the front end works it out from `capacity` and the number of students assigned.
+
+#### Students: advising records (Member 2)
+
+| Method | Route | Who | Body / query | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/api/students` | Advisor, coordinator, admin, dean, chairperson | query: `advisorId` | 200, list sorted by name. An advisor always gets only their own students |
+| GET | `/api/students/me` | Student | | 200, the signed-in student's own record (404 if there is none yet) |
+| GET | `/api/students/:id` | Advisor, coordinator, admin, dean, chairperson | | 200. Another advisor's student answers 404 |
+| POST | `/api/students` | Coordinator, admin | `userId`*, `name`*, `email`*, `studentNumber`* (9 digits), `program`* (ms_computer_science, phd_computer_science, ms_security), `degree`* (ms, phd), `startTerm`* (3 digits, e.g. 251), `advisorId` (or null), `nationality` | 201 |
+| PATCH | `/api/students/:id` | Coordinator, admin | any of the POST fields. Send `"advisorId": null` to unassign the advisor | 200 |
+| DELETE | `/api/students/:id` | Coordinator, admin | | 204 |
+
+`*` required. One record per account, email and student number (409 on a duplicate). An `advisorId` that does not exist answers 400. Students never see the list or other students' records.
+
+<details>
+<summary>Examples</summary>
+
+Create an advisor:
+
+```
+curl -X POST http://localhost:5001/api/advisors \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
+  -d '{"name":"Dr. Yahya Osais","email":"advisor@kfupm.edu.sa","department":"ICS","researchAreas":["Machine learning","Computer networks"],"capacity":5}'
+```
+
+```json
+{
+  "data": {
+    "id": "6b13f72ce56628bb10408ac0",
+    "userId": null,
+    "name": "Dr. Yahya Osais",
+    "email": "advisor@kfupm.edu.sa",
+    "department": "ICS",
+    "title": "",
+    "degree": "",
+    "office": "",
+    "officeHours": "",
+    "bio": "",
+    "researchAreas": ["Machine learning", "Computer networks"],
+    "courses": [],
+    "capacity": 5,
+    "coordinatorOverride": null,
+    "createdAt": "2026-12-05T11:36:12.820Z",
+    "updatedAt": "2026-12-05T11:36:12.820Z"
+  }
+}
+```
+
+Validation error (400):
+
+```
+curl -X POST http://localhost:5001/api/advisors -H "Content-Type: application/json" -H "Authorization: Bearer <coordinator token>" \
+  -d '{"email":"someone@gmail.com","department":"ICS","capacity":50}'
+```
+
+```json
+{
+  "error": {
+    "message": "Some fields are not valid",
+    "details": [
+      { "field": "name", "message": "Name is required" },
+      { "field": "email", "message": "Use a university email ending in @kfupm.edu.sa" },
+      { "field": "capacity", "message": "Capacity must be a whole number from 0 to 20" }
+    ]
+  }
+}
+```
+
+An advisor's own students:
+
+```
+curl http://localhost:5001/api/students -H "Authorization: Bearer <advisor token>"
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "6b1400ce724f47ae89620684",
+      "userId": "6b134ba30bb1f6bead26b31c",
+      "advisorId": "6b13f72ce56628bb10408ac0",
+      "name": "Sara Alharbi",
+      "email": "student@kfupm.edu.sa",
+      "studentNumber": "202011111",
+      "program": "phd_computer_science",
+      "degree": "phd",
+      "nationality": "Saudi Arabia",
+      "startTerm": "242",
+      "createdAt": "2026-12-05T12:17:18.981Z",
+      "updatedAt": "2026-12-05T12:17:18.981Z"
+    }
+  ],
+  "total": 1
+}
+```
+
+</details>
+
+**Tests:** `docs/GradPath.advising.postman_collection.json` (advisors and students). It signs in as the coordinator, `advisor@kfupm.edu.sa` and `student@kfupm.edu.sa`, so the advisor account must be linked to an advisor profile and the student must have a record assigned to that advisor. It creates a test advisor and a test student and deletes them at the end.
+
 ## Team
 
 | Member           | Area                                                                                                      |
