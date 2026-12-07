@@ -28,7 +28,7 @@ import { formatDate } from '../../utils/formatDate';
 const KEY_DATES = [
     { date: '20 Nov', text: 'Term 262 degree plans due for advisor review' },
     { date: '25 Nov', text: 'Advisor capacity review meeting' },
-    { date: '30 Nov', text: 'Annual progress reports due' },
+    { date: '30 Nov', text: 'Term 262 course offerings published' },
 ];
 
 const CATEGORY_LABEL = Object.fromEntries(ANNOUNCEMENT_CATEGORIES.map((c) => [c.value, c.label]));

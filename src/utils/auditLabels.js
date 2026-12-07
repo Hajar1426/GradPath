@@ -8,6 +8,9 @@ export const ACTION_LABELS = {
     access_reset_sent: 'Password reset link sent',
     role_changed: 'Role changed',
     security_settings_changed: 'Security settings changed',
+    advisor_capacity_updated: 'Advisee slots changed',
+    availability_override_set: 'Availability override set',
+    availability_override_removed: 'Availability override removed',
 };
 
 export function labelFor(action) {

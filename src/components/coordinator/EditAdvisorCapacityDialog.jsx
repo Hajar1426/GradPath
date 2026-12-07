@@ -4,6 +4,8 @@ import Button from '../common/Button';
 import Input from '../common/Input';
 import { capacityOf } from '../../utils/computeAvailability';
 
+const MAX_SLOTS = 20; // the same limit as the server (Advisor model)
+
 // advisor is a row from the CCM Faculty page: it has count (current advisees).
 // Render it only when there is an advisor, with key={advisor.id}, so the field starts fresh.
 export default function EditAdvisorCapacityDialog({ advisor, onSave, onClose }) {
@@ -14,8 +16,8 @@ export default function EditAdvisorCapacityDialog({ advisor, onSave, onClose }) 
 
     function handleSave() {
         const value = Number(capacity);
-        if (!Number.isInteger(value) || value < 1) {
-            setError('Enter a whole number of slots, 1 or more.');
+        if (!Number.isInteger(value) || value < 1 || value > MAX_SLOTS) {
+            setError(`Enter a whole number of slots from 1 to ${MAX_SLOTS}.`);
             return;
         }
         if (value < advisor.count) {
@@ -51,6 +53,7 @@ export default function EditAdvisorCapacityDialog({ advisor, onSave, onClose }) 
                 label="Maximum advisee slots"
                 type="number"
                 min={min}
+                max={MAX_SLOTS}
                 step="1"
                 inputMode="numeric"
                 value={capacity}
