@@ -8,6 +8,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
 import EditOnly from '../../components/common/EditOnly';
 import { useData } from '../../hooks/useData';
+import { useApiList } from '../../hooks/useApiList';
 import { getStudyLoad, DEGREE_LABEL, STUDY_LOAD_LABEL } from '../../utils/studyRules';
 import { matchesSearch } from '../../utils/matchesSearch';
 import { DEGREE_OPTIONS, STUDY_LOAD_OPTIONS } from '../../utils/coordinatorHelpers';
@@ -30,7 +31,6 @@ const ADVISOR_OPTIONS = [
 export default function StudentListPage() {
     const { data } = useData();
     const [params] = useSearchParams();
-    const roster = data.studentRoster ?? [];
     const [advisor, setAdvisor] = useState(params.get('advisor') === 'none' ? 'none' : 'all');
     const advisorNames = Object.fromEntries((data.advisors ?? []).map((a) => [a.id, a.name]));
     const [query, setQuery] = useState('');
@@ -38,7 +38,20 @@ export default function StudentListPage() {
     const [load, setLoad] = useState('all');
     const [account, setAccount] = useState('all');
 
-    const rows = studentRecords(data)
+    // The approved list and who has signed up come from the database. Advisors and plans still come from the saved demo data.
+    const { items: apiRoster, loading, error: loadError } = useApiList('/roster?limit=500');
+    const apiByEmail = new Map(apiRoster.map((a) => [String(a.email).toLowerCase(), a]));
+    const localRecords = studentRecords(data).map((r) => {
+        const a = apiByEmail.get(String(r.email).toLowerCase());
+        return a ? { ...r, hasAccount: a.hasAccount, notInLatestSheet: a.notInLatestSheet } : r;
+    });
+    const localEmails = new Set(localRecords.map((r) => String(r.email).toLowerCase()));
+    const onlyInDatabase = apiRoster
+        .filter((a) => !localEmails.has(String(a.email).toLowerCase()))
+        .map((a) => ({ ...a, advisorId: null }));
+    const roster = [...localRecords, ...onlyInDatabase];
+
+    const rows = roster
         .map((r) => ({ ...r, studyLoad: getStudyLoad(r) }))
         .filter((r) => advisor === 'all' || (advisor === 'none' ? !r.advisorId : Boolean(r.advisorId)))
         .filter((r) => degree === 'all' || r.degree === degree)
@@ -132,8 +145,9 @@ export default function StudentListPage() {
                 <Select label="Account" options={ACCOUNT_OPTIONS} value={account} onChange={(e) => setAccount(e.target.value)} />
                 <Select label="Advisor" options={ADVISOR_OPTIONS} value={advisor} onChange={(e) => setAdvisor(e.target.value)} />
             </div>
+            {loadError && <p className="error" role="alert">Could not load the list from the server, so sign-up status may be out of date: {loadError.message}</p>}
             <p className="hint" aria-live="polite">
-                Showing {rows.length} of {roster.length} students · {roster.filter((r) => r.hasAccount).length} have signed up
+                {loading && 'Loading… '}Showing {rows.length} of {roster.length} students · {roster.filter((r) => r.hasAccount).length} have signed up
             </p>
             <DataTable
                 caption="Approved students"
