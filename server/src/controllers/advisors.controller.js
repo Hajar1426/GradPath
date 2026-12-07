@@ -2,6 +2,7 @@ import { matchedData } from 'express-validator';
 import { Advisor } from '../models/Advisor.js';
 import { Student } from '../models/Student.js';
 import { ApiError } from '../utils/ApiError.js';
+import { notify, recordAudit } from '../utils/audit.js';
 import { ROLES } from '../constants/statusValues.js';
 
 // GET /api/advisors?department=ICS
@@ -63,8 +64,37 @@ export async function updateAdvisor(req, res) {
         delete fields.email;
     }
 
+    // The coordinator (or admin) changes the number of advisee slots (CCM Faculty, Member 4).
+    const oldCapacity = item.capacity;
+    const capacityChanged = fields.capacity !== undefined && fields.capacity !== oldCapacity;
+    if (capacityChanged) {
+        const assignedCount = await Student.countDocuments({ advisorId: item._id });
+        if (fields.capacity < assignedCount) {
+            throw ApiError.badRequest(
+                `${item.name} already has ${assignedCount} advisees, so capacity cannot be less than ${assignedCount}`,
+            );
+        }
+    }
+
     item.set(fields);
     await item.save(); // runs the schema validation again
+
+    if (capacityChanged) {
+        await recordAudit({
+            user: item.userId,
+            actor: req.user,
+            action: 'advisor_capacity_updated',
+            detail: `${item.name}: ${oldCapacity} → ${item.capacity} slots`,
+        });
+        if (item.userId) {
+            await notify({
+                user: item.userId,
+                title: 'Your advisee slots were updated',
+                body: `The coordinator changed your maximum number of advisees from ${oldCapacity} to ${item.capacity}.`,
+                link: '/advisor/profile',
+            });
+        }
+    }
     res.json({ data: item });
 }
 

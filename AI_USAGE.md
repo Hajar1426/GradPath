@@ -110,6 +110,20 @@
 
 **What I can explain:** how a request moves through routes, validators, controller and model; why fields are validated twice; why `matchedData` keeps unknown fields out; how `requireAuth` and `requireRole` protect each route; why an advisor only sees their own students and gets 404 for someone else's; why the server counts students with one `aggregate` query; and what each Postman test checks.
 
+#### Member: Maha Alsubaie – 202340830 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (`claude-opus-5-5`), claude.ai.
+
+**Purposes:** I used Claude to check that our team's demo data was consistent before the back end (it found that `studentId` meant two things, so I renamed the roster's university number to `studentNumber`), to write the shared back-end base in `server/` (Express app, MongoDB connection, one error handler, request validation, `src/api/client.js` and the team's `docs/backend-conventions.md`), and to set up our shared MongoDB Atlas cluster and a setup guide for the team. I used it to write the first version of my back-end files and to explain them step by step: the announcements, course resources (with file upload, and delete only when archived), import history and advisor availability override APIs and the seed script (P5-M1), and, in a second conversation (P5-M2), the course offerings API (model, validators, controller, routes, seed data, and an Excel import route), and the server side of announcement notifications. I also used it to connect my pages to the API (offerings, announcements, resources, the override history on the CCM Faculty page), to build the approximate "Needs attention" checks for the coordinator (behind plan, load below minimum, no degree plan, area rules, using Zainab's `validateProgramRequirements`), to merge my branch with Zainab's course-catalog change, and to write the Postman collections and my README sections. I also used it to protect the resources and import routes, to save the import history and the approved student list import on the server (through Hajar's roster API), and to build the coordinator's course authorization review, which I then removed because course authorizations are handled in the university portal. I applied every change on my own feature branches, compared the line counts with `git diff --stat` before each commit, and caught and fixed several files that had been emptied or changed while I was copying them. I tested each part myself against our MongoDB Atlas database: in the browser as the coordinator, student and dean, and with the Postman collections (offerings: 57 tests passed; resources: 39 tests passed, with 1 runner error that is not a failed test). Claude could not reach a database, so it tested the validation and the 401/403/400 cases without one, and I tested saving, the 409 cases and the seed data on Atlas. For the P5-M1 APIs I typed the resources, imports and override files myself while Claude explained each part, then tested every route in Postman (success and error cases) and the announcements and resources pages in the browser, including after a reload and with the server stopped. I also confirmed that capacity overrides persisted after refreshing. I merged my P5-M1 branches into development myself after each push; my later work went into development through pull requests. I kept the database password and `.env` content out of the conversations.
+
+**Parts of the deliverable affected:** the back-end base (`server/package.json`, `server/src/app.js`, `server.js`, `config/`, `middleware/` including `upload.js`, `utils/`), `docs/backend-conventions.md`, `src/api/client.js`, `src/api/resources.js`, `src/hooks/useServerCollection.js`, `replaceCollection` in `src/context/DataContext.jsx` (shared with Hajar), `ResourcesManagePage.jsx`, `src/utils/resourceFiles.js`, the `studentNumber` rename (`src/data/roster.js`, `coordinatorReports.js`, the Students, Import, Home and Statistics pages, one line in `StudentProfilePage.jsx`), `.gitignore`, `vite.config.js`, `eslint.config.js`; `server/src/` files for announcements, resources, imports, capacity overrides and offerings (models, validators, controllers, routes, `constants/offerings.js`), `server/seed-data/` and `server/src/scripts/seed.js`; a fix to `importRoster` in `roster.controller.js` (blank study-load cell) shared with Hajar; front end: `src/api/offerings.js`, `src/api/announcements.js`, `src/api/capacityOverrides.js`, `src/api/imports.js`, `src/api/roster.js`, `src/hooks/useDegreePlans.js`, `src/hooks/useServerRoster.js`, `src/utils/importRules.js`, `src/utils/progressRules.js`, `src/utils/overrides.js`, `src/utils/coordinatorReports.js`, `coordinatorHelpers.js`, `AppLayout.jsx` and the coordinator pages (offerings, offering editor, import, import result, students, announcements, CCM Faculty override history, home page, statistics), `ImportHistoryTable.jsx`, `CoursesSchedulePage.jsx`, `routes.jsx`, the removed `RequestsPanel.jsx` and `AuthorizationDecisionDialog.jsx`; `public/samples/course-offerings-sample.xlsx`; `docs/GradPath.offerings.postman_collection.json`, `docs/GradPath.resources.postman_collection.json`; the Member 4 parts of `README.md`; and this file.
+
+**Usage Log IDs (Part C):** P5-M1, P5-M2.
+
+**What I can explain:** how the API works (routes, validation, controllers, models, and error handling), why duplicate records return 409, how file uploads and Excel imports work, how announcement notifications are handled, how the student-list import sends its rows to the roster API so an imported student can sign up, why I removed the authorization review, and how the approximate "Needs attention" checks are calculated. I can also explain how I tested the APIs using Postman and the browser.
+
 ### Phase 6 – Deployment
 
 #### Member: Hajar alboali – 202333510 – Team Member
@@ -141,10 +155,6 @@
 
 **What I can explain:** how the pages load and save plans through the API, why the advisor sees the submitted version and not the draft, and how the history compares versions.
 
----
-
----
-
 #### Member: Leen Alhelal – 202360550 – Team Member
 
 **Option 1 – I used AI tools in this milestone.**
@@ -158,6 +168,29 @@
 **Usage Log IDs (Part C):** P6-L1.
 
 **What I can explain:** how the pages load advisors and students after sign in, why people are matched by email so demo ids like `adv-1` still work, why a student loads only `/students/me`, and why the profile is saved on the server before the screen changes.
+
+#### Member: Maha Alsubaie – 202340830 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (`claude-opus-5-5`), claude.ai.
+
+**Purposes:**
+
+- I asked Claude to check our repository and the live site against every item in the Milestone 6 requirements. Claude unzipped a copy of the repository (without `.env`), ran `npm run lint` and `npm run build`, opened `/api/health` and the landing page on the live site, and listed what was missing: my own declaration entries, uploaded files kept on Render's temporary disk, contradictions in the README, "annual reports" text on the landing page, and duplicate files.
+- Claude traced which coordinator pages load and save through the API. *Edit slots* on CCM Faculty still saved only in the browser, so Claude wrote the first version of the change that saves it with `PATCH /api/advisors/:id` (Leen's API), with a server check that refuses fewer slots than the advisor's current advisees, an audit line (`advisor_capacity_updated`) and a notification to the advisor from the server.
+- Claude removed the "annual reports" text from the landing page, my Home Page key dates and my announcement seed file, rewrote the contradicting parts of the README (the project description, "What is real", "Known limitations", my coordinator section, and a new limitation for uploaded files on Render), and explained which copies of `OfferingEditorPage.jsx`, `RecordImportPage.jsx` and `OfferingsPanel.jsx` were unused. I deleted the unused copies myself.
+- While checking, we found that three of my branches had never been merged into `development`: `feature/roster-import-server` (the student-list import and student counts from the server, which had also never been pushed), `fix/capacity-followups` and `feature/student-number`. I pushed the missing branch, and Claude merged the three branches and its own changes into one branch (`feature/coordinator-final`) and resolved two small conflicts (`StudentListPage.jsx` keeps both Hajar's and my roster loading; `coordinatorReports.js` keeps both the "program not set" label and `startTerm`).
+- Claude helped me run the server locally (my `.env` still had the example connection string) and fix a file I had pasted into the wrong place (`auditLabels.js`), and helped me write my Phase 5 and Phase 6 entries.
+- I kept the database connection string and the JWT secret out of the conversation.
+
+**Parts of the deliverable affected:** `src/pages/coordinator/AdvisorCapacityPage.jsx`, `src/components/coordinator/EditAdvisorCapacityDialog.jsx`, `src/api/advising.js` (`saveAdvisorCapacity`), `server/src/controllers/advisors.controller.js` (`updateAdvisor`), `src/utils/auditLabels.js`, `src/pages/common/LandingPage.jsx`, `src/pages/coordinator/CoordinatorDashboardPage.jsx`, `src/pages/coordinator/StudentListPage.jsx` and `src/utils/coordinatorReports.js` (merge conflicts), `server/seed-data/announcements.json`, `README.md`, this file, and the removal of the duplicate files in `src/components/coordinator/`.
+
+**Usage Log IDs (Part C):** P6-M1.
+
+**What I can explain:** why *Edit slots* now saves on the server and not in the browser; why the server checks the number of slots again even though the dialog already checks it; why an advisor cannot change their own slots; how `advisor.serverId` is used to save while the page keeps the demo id; how the two merge conflicts were resolved; and why uploaded files are at risk on Render's free plan.
+
+---
 
 ## Part C – AI Usage Log
 
@@ -184,6 +217,9 @@
 | P6-Z1 | Zainab Aljarrash | Claude (`claude-opus-5-5`) | 5 Dec | Connect my plan pages to the API; add feedback and version history | Front-end files in my Phase 6 entry | Ran lint and tested the full plan flow locally and on the live site. | Attach complete, unedited P6-Z1 Claude conversation and artifacts |
 | P5-L1 | Leen Alhelal | Claude (`claude-opus-5-5`) | 5 Dec | Set up and run the back end; write and explain my advisors and students API, the demo seed, the Postman collection and README section; Git help with a merge conflict | Back-end files in my Phase 5 entry | Created and committed each file myself, tested every route by hand in Postman as each role, then ran the collection: 34 requests, 45 checks, 0 failed. | Attach complete, unedited P5-L1 Claude conversation and artifacts |
 | P6-L1 | Leen Alhelal | Claude (`claude-opus-5-5`) | 5 Dec | Connect my advisor and student pages to the API; remove annual reports; make the advisor's degree plan page view-only | Front-end files in my Phase 6 entry | Ran `npm run lint` and tested the pages in the browser as the student and advisor, locally and on the live site, including that a saved profile stays after reloading. | Same conversation as P5-L1 (attach once) |
+| P5-M1 | Maha Alsubaie | Claude (`claude-opus-5-5`) | Dec | Check the demo data (`studentNumber`); write the shared back-end base and conventions; set up Atlas; write and explain the announcements, resources (with upload), import history and availability override APIs and the seed script; connect my pages to the API; Needs attention checks; Postman collections and README sections | Back-end base and my Phase 5 files | Typed the resources, imports and override files myself while Claude explained them; tested every route in Postman (success and error cases) and the pages in the browser as the coordinator, student and dean, including after a reload and with the server stopped. | Attach complete, unedited P5-M1 Claude conversation and artifacts |
+| P5-M2 | Maha Alsubaie | Claude (`claude-opus-5-5`) | Dec | Write and explain the course offerings API (with Excel import) and the server side of announcement notifications; protect the resources and import routes; save the student-list import through the roster API; build and later remove the authorization review | Offerings, notifications, roster import and route protection files in my Phase 5 entry | Applied each change on a feature branch, compared `git diff --stat` before each commit, ran the Postman collections against Atlas (offerings: 57 tests passed; resources: 39 passed) and tested the 409 cases and the seed data on Atlas. | Attach complete, unedited P5-M2 Claude conversation and artifacts |
+| P6-M1 | Maha Alsubaie | Claude (`claude-opus-5-5`) | 7 Dec | Check the project and live site against the Milestone 6 requirements; connect *Edit slots* to the API; remove "annual reports" text; fix the README; remove duplicate files; merge my unmerged branches; help run the server locally; write my entries | Files in my Phase 6 entry | Copied the changes into the project, ran `npm run lint` and `npm run build`, and tested *Edit slots* locally as the coordinator (a bigger number is saved and stays after a reload, a number below the current advisees is refused) and the audit line as the admin. | Attach complete, unedited P6-M1 Claude conversation and artifacts |
 ---
 
 ## Team Statement

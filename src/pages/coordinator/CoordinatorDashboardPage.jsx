@@ -7,6 +7,7 @@ import StatCard from '../../components/coordinator/StatCard';
 import { DownloadIcon } from '../../components/coordinator/Icons';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
+import { useServerRoster } from '../../hooks/useServerRoster';
 import { useDegreePlans } from '../../hooks/useDegreePlans';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
@@ -28,7 +29,7 @@ import { formatDate } from '../../utils/formatDate';
 const KEY_DATES = [
     { date: '20 Nov', text: 'Term 262 degree plans due for advisor review' },
     { date: '25 Nov', text: 'Advisor capacity review meeting' },
-    { date: '30 Nov', text: 'Annual progress reports due' },
+    { date: '30 Nov', text: 'Term 262 course offerings published' },
 ];
 
 const CATEGORY_LABEL = Object.fromEntries(ANNOUNCEMENT_CATEGORIES.map((c) => [c.value, c.label]));
@@ -51,6 +52,7 @@ function greeting() {
 export default function CoordinatorDashboardPage() {
     const { currentUser } = useAuth();
     const { data, updateCollection } = useData();
+    useServerRoster(); // the approved student list from the server
     const plans = useDegreePlans();
     const { showToast } = useToast();
     const readOnly = useReadOnly();

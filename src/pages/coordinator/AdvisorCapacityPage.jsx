@@ -11,7 +11,6 @@ import AvailabilityBadge from '../../components/coordinator/AvailabilityBadge';
 import AvailabilityOverrideDialog from '../../components/coordinator/AvailabilityOverrideDialog';
 import EditAdvisorCapacityDialog from '../../components/coordinator/EditAdvisorCapacityDialog';
 import { MailIcon, PeopleIcon, PersonIcon, PinIcon } from '../../components/coordinator/Icons';
-import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
@@ -27,6 +26,7 @@ import { matchesSearch } from '../../utils/matchesSearch';
 import { formatDateTime } from '../../utils/formatDate';
 import { overrideTime } from '../../utils/overrides';
 import { removeOverride as removeOverrideOnServer, setOverride } from '../../api/capacityOverrides';
+import { saveAdvisorCapacity } from '../../api/advising';
 
 const FILTER_OPTIONS = [
     { value: 'all', label: 'All advisors' },
@@ -35,8 +35,7 @@ const FILTER_OPTIONS = [
 const TONE = { available: 'success', limited: 'warning', unavailable: 'danger' };
 
 export default function AdvisorCapacityPage() {
-    const { currentUser } = useAuth();
-    const { data, updateCollection, addAuditEvent, addNotification } = useData();
+    const { data, updateCollection, addNotification } = useData();
     const { showToast } = useToast();
     const readOnly = useReadOnly();
     const [query, setQuery] = useState('');
@@ -91,18 +90,22 @@ export default function AdvisorCapacityPage() {
             showToast(`Could not remove the override: ${error.message}`, 'error');
         }
     }
-    function saveCapacity({ capacity }) {
+    // Saved in the database through PATCH /api/advisors/:id. The server checks the number again,
+    // writes the audit line and notifies the advisor.
+    async function saveCapacity({ capacity }) {
         const advisor = editingCapacity;
-        updateCollection('advisors', (list) => list.map((a) => (a.id === advisor.id ? { ...a, capacity } : a)));
-        addAuditEvent({
-            userId: advisor.userId ?? null,
-            actorId: currentUser.id,
-            action: 'advisor_capacity_updated',
-            detail: `${advisor.name}: ${advisor.capacity} → ${capacity} slots`,
-        });
-        notifyAdvisor(advisor, `The coordinator changed your maximum number of advisees from ${advisor.capacity} to ${capacity}.`);
-        showToast(`${advisor.name} now has ${capacity} advisee slots.`);
-        setEditingCapacity(null);
+        if (!advisor.serverId) {
+            showToast('This advisor is not loaded from the server yet. Reload the page and try again.', 'error');
+            return;
+        }
+        try {
+            const saved = await saveAdvisorCapacity(advisor.serverId, capacity);
+            updateCollection('advisors', (list) => list.map((a) => (a.id === advisor.id ? { ...a, capacity: saved.capacity } : a)));
+            showToast(`${advisor.name} now has ${saved.capacity} advisee slots.`);
+            setEditingCapacity(null);
+        } catch (error) {
+            showToast(`Could not save the slots: ${error.message}`, 'error');
+        }
     }
 
     const advisorName = (id) => advisors.find((a) => a.id === id)?.name ?? id;

@@ -53,7 +53,7 @@ export function studentRecords(data) {
             ...r,
             userId: user?.id ?? record?.userId ?? null,
             advisorId: record?.advisorId ?? null,
-            program: record?.program ?? (DEGREE_LABEL[r.degree] ?? ''),
+            program: record?.program ?? `${DEGREE_LABEL[r.degree] ?? ''} (program not set)`,
             startTerm: record?.startTerm ?? null,
             studyLoad: getStudyLoad(r),
         };
