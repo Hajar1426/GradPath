@@ -94,40 +94,20 @@ export function buildStudentPreview(rows, fieldMap, roster) {
     });
 }
 
-// Writes the confirmed rows into the roster. Never resets hasAccount, never deletes anyone.
-export function applyStudentImport(roster, preview) {
-    const usable = preview.filter((p) => p.status === IMPORT_ROW_STATUS.NEW || p.status === IMPORT_ROW_STATUS.UPDATED);
-    const byEmail = new Map(usable.map((p) => [p.key, p.values]));
-    const updated = roster.map((r) => {
-        const values = byEmail.get(r.email.trim().toLowerCase());
-        if (!values) return { ...r, notInLatestSheet: true };
-        byEmail.delete(r.email.trim().toLowerCase());
-        return {
-            ...r,
-            studentNumber: values.studentNumber || r.studentNumber,
-            name: values.name,
-            degree: normalizeDegree(values.degree),
-            nationality: values.nationality || r.nationality,
-            // A blank study-load cell keeps the current value. Saved as 'full_time' / 'part_time'.
-            studyLoadOverride: normalizeStudyLoad(values.studyLoad) || r.studyLoadOverride || '',
-            notInLatestSheet: false,
-            // hasAccount is kept as it was
-        };
-    });
-    const stamp = Date.now();
-    const added = [...byEmail.values()].map((values, i) => ({
-        id: `r-${stamp}-${i}`,
-        studentNumber: values.studentNumber ?? '',
-        name: values.name,
-        email: values.email,
-        degree: normalizeDegree(values.degree),
-        nationality: values.nationality ?? '',
-        studyLoadOverride: normalizeStudyLoad(values.studyLoad) || '',
-        hasAccount: false,
-        notInLatestSheet: false,
-    }));
-    const notInSheet = updated.filter((r) => r.notInLatestSheet).length;
-    return { list: [...updated, ...added], notInSheet };
+// The rows the server saves (POST /api/roster/import): new and updated ones only.
+// The server adds new emails, updates listed ones, never resets hasAccount and never deletes anyone.
+// A blank cell is not sent, so the server keeps what it already has.
+export function rosterImportRows(preview) {
+    return preview
+        .filter((p) => p.status === IMPORT_ROW_STATUS.NEW || p.status === IMPORT_ROW_STATUS.UPDATED)
+        .map(({ values: v }) => {
+            const row = { name: v.name, email: v.email, degree: normalizeDegree(v.degree) };
+            if (v.studentNumber) row.studentNumber = v.studentNumber;
+            if (v.nationality) row.nationality = v.nationality;
+            const load = normalizeStudyLoad(v.studyLoad);
+            if (load) row.studyLoad = load;
+            return row;
+        });
 }
 
 // ----- Offerings -----

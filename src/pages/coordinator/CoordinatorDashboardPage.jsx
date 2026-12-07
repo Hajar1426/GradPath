@@ -7,6 +7,7 @@ import StatCard from '../../components/coordinator/StatCard';
 import { DownloadIcon } from '../../components/coordinator/Icons';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
+import { useServerRoster } from '../../hooks/useServerRoster';
 import { useDegreePlans } from '../../hooks/useDegreePlans';
 import { useToast } from '../../hooks/useToast';
 import { useReadOnly } from '../../hooks/useReadOnly';
@@ -51,6 +52,7 @@ function greeting() {
 export default function CoordinatorDashboardPage() {
     const { currentUser } = useAuth();
     const { data, updateCollection } = useData();
+    useServerRoster(); // the approved student list from the server
     const plans = useDegreePlans();
     const { showToast } = useToast();
     const readOnly = useReadOnly();

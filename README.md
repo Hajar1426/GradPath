@@ -824,7 +824,7 @@ Sign in as **coordinator@kfupm.edu.sa** to make changes. Sign in as **dean@kfupm
 
 - **Advisor capacity.** Each advisor has their own number of advisee slots (`capacity` in `src/data/advisors.js`, 5 if missing). Only the coordinator can change it, and never below the advisor's current number of advisees.
 - **Availability** is worked out in `src/utils/computeAvailability.js` from the share of slots used: under 75% is **Available**, 75% or more is **Limited**, and 100% is **Unavailable**. A coordinator override always wins until it is removed. The student advisor directory (Member 2) uses the same function, so both sides always show the same result.
-- **Student import.** Rows are matched by email. A re-upload never resets whether a student has an account, and students missing from a new sheet are flagged, not deleted.
+- **Student import.** The checked rows are saved on the server with `POST /api/roster/import`, so an imported student can sign up at once. Rows are matched by email. A re-upload never resets whether a student has an account, and students missing from a new sheet are flagged, not deleted.
 - **Course authorizations** are requested and decided in the university portal, not in GradPath, so the coordinator pages have no authorization requests.
 - **Needs attention** (Home Page and Statistics) lists one row per reason: an unsatisfactory annual report, no advisor, and for students who signed up, four plan checks in `src/utils/progressRules.js` on their degree plan from `GET /api/degree-plans` (the demo plans in the browser are used if the server cannot be reached):
   - **No degree plan.**
@@ -844,11 +844,10 @@ Sign in as **coordinator@kfupm.edu.sa** to make changes. Sign in as **dean@kfupm
 
 ### What is simulated or not connected yet
 
-Saved on the server: offerings (and the offerings Excel import), announcements and their notifications, course resources and their files (up to 5 MB, in `server/uploads/`), the import history and the availability override history. The parts below still run in the browser:
+Saved on the server: offerings (and the offerings Excel import), the approved student list (and its Excel import, through Member 1's `POST /api/roster/import`), announcements and their notifications, course resources and their files (up to 5 MB, in `server/uploads/`), the import history and the availability override history. The parts below still run in the browser:
 
 - **Excel files** are read in the browser with the `xlsx` package; only the checked rows are sent to the server.
 - **CCM Faculty: the advisor list and the number of slots** still come from the demo data (`src/data/advisors.js`, `src/data/students.js`). Member 2's Advisors and Students API is ready on `feature/advisors-api` but has no seed data yet, so connecting the page now would show an empty list. Once the advisors are seeded with the same emails, the page can read them from `/api/advisors` and save slots with `PATCH /api/advisors/:id`. The override history is already on the server.
-- **Approved student list import:** the history line is saved on the server, but the students themselves are still saved in the browser until the roster import page uses `POST /api/roster/import` (Member 1).
 - **Advisor notifications** after an override or a slot change are saved in the browser, because advisor profiles are not linked to their accounts on the server yet.
 - **"Behind plan"** in Needs attention is approximate: it counts courses, not failed courses or transferred credit.
 - **The term key dates** on the Home Page are a fixed list in `CoordinatorDashboardPage.jsx`.
