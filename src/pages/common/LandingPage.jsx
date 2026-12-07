@@ -4,12 +4,12 @@ const FEATURES = [
     { title: 'Find your advisor', text: 'Browse advisors, see their research areas and availability, and email them to start the conversation.' },
     { title: 'Plan your degree', text: 'Arrange courses by semester, check program rules as you go and submit your plan for review.' },
     { title: 'Track your progress', text: 'Follow your milestones from coursework to thesis and graduation in one timeline.' },
-    { title: 'Stay on track', text: 'Submit annual progress reports and receive feedback from your advisor.' },
+    { title: 'Stay informed', text: 'Read announcements and course resources from your program coordinator.' },
 ];
 
 const ROLES = [
     { name: 'Students', text: 'Plan courses, find an advisor and follow your milestones.' },
-    { name: 'Advisors', text: 'Review plans and reports and support your students.' },
+    { name: 'Advisors', text: 'Review degree plans and support your students.' },
     { name: 'Coordinators', text: 'Manage offerings, announcements, capacity and statistics.' },
     { name: 'Administrators', text: 'Manage accounts, access and system settings.' },
 ];
@@ -40,7 +40,7 @@ export default function LandingPage() {
                         <span className="landing__eyebrow">Graduate Journey and Advising System</span>
                         <h1 className="landing__title">Plan your graduate journey with confidence</h1>
                         <p className="landing__lead">
-                            GradPath brings advisors, degree planning, progress milestones and annual reports
+                            GradPath brings advisors, degree planning, announcements and course resources
                             together for graduate students at the College of Computing and Mathematics.
                         </p>
                         <div className="landing__actions">

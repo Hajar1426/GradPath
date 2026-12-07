@@ -1,6 +1,6 @@
 # GradPath – Graduate Journey and Advising System
 
-SWE363 Group 2 — a front-end prototype for planning and advising during a graduate student's journey.
+SWE363 Group 2 — a full-stack web application (React, Express and MongoDB Atlas) for planning and advising during a graduate student's journey, deployed on Render.
 
 GradPath helps students plan their degree, helps advisors follow their students, and gives the coordinator tools to manage offerings, capacity and announcements. 
 
@@ -593,13 +593,12 @@ With the API running, the same flow is `POST /api/auth/sign-up`, then `POST /api
 
 ## What is real and what is simulated
 
-Accounts, the approved student list, the audit log, notifications, the security setting, announcements, resources, the course catalog, course offerings and degree plans (with their versions and advisor decisions) are stored in the MongoDB database through the API. Some parts are simulated on purpose or are not connected yet:
+Accounts, the approved student list, the audit log, notifications, the security setting, announcements, resources, the course catalog, course offerings, degree plans (with their versions and advisor decisions), advisor profiles (including their advisee slots), advising records and the availability override history are stored in the MongoDB database through the API. Some parts are simulated on purpose or are not connected yet:
 
-- **Other pages still save in the browser.** Annual reports, advisor pages and the coordinator's roster pages use the browser's local storage (`gradpath:data`) and are not connected to the API yet. Use **Settings → Reset demo data** to start them again.
 - **No real emails.** Activation, password reset and notification emails are shown on screen as "Open … (demo)" links, because the project has no email service (`DEMO_LINKS=true` on the live site). This means anyone who knows an account's email can reset its password, so a real deployment must switch it off and send the links by email.
 - **Passwords are hashed.** The API stores only bcrypt hashes and sends a signed token (JWT) with each request.
 - **Sign-in is simulated.** The real system is expected to use the university's single sign-on (SSO). The prototype uses email and password.
-- **Notifications from other pages stay local.** Notifications created by the report and announcement pages are saved in the browser; account notifications come from the database.
+- **One kind of notification stays local.** The advisor's notification after an availability override is saved in the browser; every other notification comes from the database.
 - **Planning only, no registration.** GradPath never registers anyone for a course. Students use *Add to Plan*, and *Continue in University Portal* sends them to the university's portal, which stays the official place to register and to request and decide course authorizations.
 - **Advisor requests are out of scope.** A student contacts an advisor with the *Email advisor* button, which opens their email app.
 
@@ -608,9 +607,8 @@ Accounts, the approved student list, the audit log, notifications, the security 
 | Limitation | Why | What a real system would do |
 | --- | --- | --- |
 | Activation and reset links are shown on the page (`DEMO_LINKS=true`). Anyone who knows an account's email can reset its password. | The project has no email service, and free Render services cannot send email over SMTP. | Send the links by email and turn `DEMO_LINKS` off. |
-| Course offerings, advisor pages and the coordinator's student list and import pages still read the browser's saved data. | Only accounts, the approved list, the audit log, notifications, settings, announcements and resources are connected to the API so far. | Connect every page to the API. |
-| Notifications created by the report and announcement pages. | Those pages create them with the local `addNotification` call. | Create them in the API with `notify()`. |
-| On the coordinator's Approved students page, only the list and the "Signed up" status come from the database (`GET /api/roster`). Advisors and study plans still come from browser data, and the Import page and the coordinator dashboard counts still use browser data. | The other coordinator pages are not connected to the API yet. | Connect them all to the API. |
+| The advisor's notification after an availability override is saved in the browser. | The override history stores the advisor's demo id, which the server cannot link to an account. | Store the advisor's database id in the override and call `notify()` on the server. |
+| Files uploaded on the Course Resources page are kept on the Render server's own disk (`server/uploads/`), which the free plan erases when the service redeploys or restarts. Links to websites and the resources' details stay in the database. | The project has no file storage service. | Keep the files in cloud storage (for example MongoDB GridFS, Cloudinary or Amazon S3) and save only their address in the database. |
 | The first page after a pause takes about a minute. | The free Render plan sleeps when idle. | Use a paid plan. |
 | Sign-in uses email and password. | Single sign-on needs university systems. | Use KFUPM SSO. |
 | The API returns every degree plan to every advisor; the plan review page shows only the advisor's own advisees. | Which advisor each student has is not checked by `GET /api/degree-plans` yet. | Filter the plan list and the decision route by the advisor's students on the server. |
@@ -822,11 +820,11 @@ Sign in as **coordinator@kfupm.edu.sa** to make changes. Sign in as **dean@kfupm
 
 ### Rules
 
-- **Advisor capacity.** Each advisor has their own number of advisee slots (`capacity` in `src/data/advisors.js`, 5 if missing). Only the coordinator can change it, and never below the advisor's current number of advisees.
+- **Advisor capacity.** Each advisor has their own number of advisee slots (`capacity` in the Advisor model, 5 if missing, 20 at most). Only the coordinator can change it, and never below the advisor's current number of advisees.
 - **Availability** is worked out in `src/utils/computeAvailability.js` from the share of slots used: under 75% is **Available**, 75% or more is **Limited**, and 100% is **Unavailable**. A coordinator override always wins until it is removed. The student advisor directory (Member 2) uses the same function, so both sides always show the same result.
 - **Student import.** The checked rows are saved on the server with `POST /api/roster/import`, so an imported student can sign up at once. Rows are matched by email. A re-upload never resets whether a student has an account, and students missing from a new sheet are flagged, not deleted.
 - **Course authorizations** are requested and decided in the university portal, not in GradPath, so the coordinator pages have no authorization requests.
-- **Needs attention** (Home Page and Statistics) lists one row per reason: an unsatisfactory annual report, no advisor, and for students who signed up, four plan checks in `src/utils/progressRules.js` on their degree plan from `GET /api/degree-plans` (the demo plans in the browser are used if the server cannot be reached):
+- **Needs attention** (Home Page and Statistics) lists one row per reason: no advisor, and for students who signed up, four plan checks in `src/utils/progressRules.js` on their degree plan from `GET /api/degree-plans` (the demo plans in the browser are used if the server cannot be reached):
   - **No degree plan.**
   - **Behind plan:** fewer courses done (the plan's historical terms) than *terms so far × minimum load* (1 course part-time, 3 full-time), never more than the program needs (coursework credits ÷ 3, so 8 courses for MS CS). Terms so far counts Fall and Spring from the student's start term up to the current term; summer is not counted.
   - **Load below minimum:** fewer courses planned for the current term than the minimum load (not checked in summer or once all courses are done).
@@ -844,11 +842,11 @@ Sign in as **coordinator@kfupm.edu.sa** to make changes. Sign in as **dean@kfupm
 
 ### What is simulated or not connected yet
 
-Saved on the server: offerings (and the offerings Excel import), the approved student list (and its Excel import, through Member 1's `POST /api/roster/import`), announcements and their notifications, course resources and their files (up to 5 MB, in `server/uploads/`), the import history and the availability override history. The parts below still run in the browser:
+Saved on the server: offerings (and the offerings Excel import), the approved student list (and its Excel import, through Member 1's `POST /api/roster/import`), announcements and their notifications, each advisor's advisee slots, course resources and their files (up to 5 MB, in `server/uploads/`), the import history and the availability override history. The parts below still run in the browser:
 
 - **Excel files** are read in the browser with the `xlsx` package; only the checked rows are sent to the server.
-- **CCM Faculty: the advisor list and the number of slots** still come from the demo data (`src/data/advisors.js`, `src/data/students.js`). Member 2's Advisors and Students API is ready on `feature/advisors-api` but has no seed data yet, so connecting the page now would show an empty list. Once the advisors are seeded with the same emails, the page can read them from `/api/advisors` and save slots with `PATCH /api/advisors/:id`. The override history is already on the server.
-- **Advisor notifications** after an override or a slot change are saved in the browser, because advisor profiles are not linked to their accounts on the server yet.
+- **CCM Faculty is connected.** The advisors and their advisees are loaded from `GET /api/advisors` and `GET /api/students` (seeded by `npm run seed:advising`). *Edit slots* saves with `PATCH /api/advisors/:id`: the server refuses a number below the advisor's current advisees or above 20, writes the `advisor_capacity_updated` audit line and notifies the advisor. The override history is on the server too.
+- **Advisor notifications** after an availability override are saved in the browser, because the override history stores the advisor's demo id. The notification after a slot change comes from the server.
 - **"Behind plan"** in Needs attention is approximate: it counts courses, not failed courses or transferred credit.
 - **The term key dates** on the Home Page are a fixed list in `CoordinatorDashboardPage.jsx`.
 

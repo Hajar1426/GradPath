@@ -66,3 +66,11 @@ export async function saveAdvisorProfile(serverId, profile) {
     const { data } = await api.patch(`/advisors/${serverId}`, { title, degree, office, officeHours, bio, researchAreas, courses });
     return data;
 }
+
+// The coordinator changes an advisor's number of advisee slots (CCM Faculty, Member 4).
+// The server refuses a number below the advisor's current advisees, and writes the audit line
+// and the advisor's notification itself.
+export async function saveAdvisorCapacity(serverId, capacity) {
+    const { data } = await api.patch(`/advisors/${serverId}`, { capacity });
+    return data;
+}
