@@ -238,6 +238,20 @@
 
 **What I can explain:** how requireAuth, requireRole and blockViewOnlyChanges protect every route and why the dean and chairperson get a 403 on any change, how sign-up checks the approved roster and hashes the password, how recordAudit and notifyAdmins work and why they never throw, how the front end stores the token and signs the user out on a 401, what the MIT, BSD and Apache-2.0 licences of our packages allow, why the demo links are a limitation, and the parts of my video narration that came from Claude's script and the parts I wrote myself.
 
+#### Member: Zainab Aljarrash – 202347030 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (Claude Opus 5.5), claude.ai.
+
+**Purposes:** For the final report I used Claude to check the team's draft against our repository and suggest corrections (project title, drag-and-drop and translation rows, testing figures, technology rows, licence note); I approved each correction before it was applied. I took the student portal screenshots myself; Claude drew the numbered callouts, wrote the captions and annotations for Figures 12 to 17 and placed them in the Word file. Claude also chose and explained code snippets 5 to 8 from my code, drafted learnings, limitations and future improvements (I kept only some and asked for changes), estimated my time-sheet hours from my commit times using a method and final hours that I set, and drafted my part of the AI Usage Statement and these entries. I did not use AI for the demo video: I write my own script and record my own voice and screen, with no AI editing, voice or subtitles.
+
+**Parts of the deliverable affected:** The final report (the corrections above, Figures 12 to 17, code snippets 5 to 8, three learnings, two limitations, two future improvements, my time-sheet, my part of the AI Usage Statement) and `AI_USAGE.md`.
+
+**Usage Log IDs (Part C):** P7-Z1, P7-Z2.
+
+**What I can explain:** how submitting a plan saves a frozen version, how saving a draft checks every course against the catalog, how the program rules decide when Submit becomes available, how the plan page calls the API, why the prerequisite and conflict checks are a limitation, and how my time-sheet hours were estimated.
+
 ## 3. Part C — add these rows at the end of the table
 
 | ID | Member | Tool (model) | Date(s) | Purpose | Part of deliverable affected | What you changed and how you verified it | Evidence file |
@@ -246,6 +260,8 @@
 | P7-H2 | Hajar Alboali | Claude | 10 Dec | Write a script and technical talking points for my part of the demo video (I used only part of it and changed the rest myself) and a 2-minute presentation script | Narration script of my part of the demo video and presentation script (the recording and editing are my own work) | I recorded the screen and my own voice on the live site and in IntelliJ and edited the video myself, kept secrets and settings pages off the screen, and checked that my part fits the time. No AI voice, AI editing or AI subtitles. | Attach complete, unedited P7-H2 Claude conversation and artifacts |
 | P7-H3 | Hajar Alboali | Claude | 7–10 Dec | Fixes after deployment: new favicon and page title; coordinator student list reads the roster from the API; explain how our system meets the security criterion | public/favicon.svg, index.html, src/pages/coordinator/StudentListPage.jsx, README.md | I checked the favicon in a private window, checked the student list against the roster (signed up or not) in the coordinator view, ran npm run lint and merged each change through its own pull request. | Attach complete, unedited P7-H3 Claude conversation and artifacts |
 | P7-H4 | Hajar Alboali | Claude | 10 Dec | Write this declaration and the evidence folder; add my Phase 7 entries to AI_USAGE.md | This declaration, the evidence zip, AI_USAGE.md | I read every row and every file list and corrected them. Each teammate completes their own block, rows and signature. | Attach complete, unedited P7-H4 Claude conversation and artifacts |
+| P7-Z1 | Zainab Aljarrash | Claude (Claude Opus 5.5) | 11 Dec | Check the report against the repository and correct shared sections; annotate my screenshots; choose and explain my code snippets; draft learnings, limitations and future improvements; estimate my time-sheet from my commits | Final report (corrections, Figures 12–17, snippets 5–8, my reflections, my time-sheet) | I approved or rejected every change one at a time, took the screenshots myself and checked each annotation, compared the snippets with my files in the repository, kept only the reflections I agreed with, and set the time-sheet method and final hours myself. I corrected Claude when it was wrong, for example about how our pull requests were approved. | Attach complete, unedited P7-Z1 Claude conversation and artifacts |
+| P7-Z2 | Zainab Aljarrash | Claude (Claude Opus 5.5) | 11 Dec | Draft my part of the AI Usage Statement and these AI_USAGE.md entries | AI Usage Statement in the report, `AI_USAGE.md` | I read every line and checked it against my earlier declarations. | Same conversation as P7-Z1 (attach once) |
 
 ## Team Statement
 
