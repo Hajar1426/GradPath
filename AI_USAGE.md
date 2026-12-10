@@ -7,8 +7,8 @@
 | Team numbers | Group 2         |
 | Section | F12             |
 | Project title | Grad Path       |
-| Phase | 4, 5 and 6      |
-| Submission date | 5 December 2026 |
+| Phase | 4, 5, 6 and 7      |
+| Submission date | 12 December 2026 |
 
 ---
 
@@ -221,6 +221,31 @@
 | P5-M2 | Maha Alsubaie | Claude (`claude-opus-5-5`) | Dec | Write and explain the course offerings API (with Excel import) and the server side of announcement notifications; protect the resources and import routes; save the student-list import through the roster API; build and later remove the authorization review | Offerings, notifications, roster import and route protection files in my Phase 5 entry | Applied each change on a feature branch, compared `git diff --stat` before each commit, ran the Postman collections against Atlas (offerings: 57 tests passed; resources: 39 passed) and tested the 409 cases and the seed data on Atlas. | Attach complete, unedited P5-M2 Claude conversation and artifacts |
 | P6-M1 | Maha Alsubaie | Claude (`claude-opus-5-5`) | 7 Dec | Check the project and live site against the Milestone 6 requirements; connect *Edit slots* to the API; remove "annual reports" text; fix the README; remove duplicate files; merge my unmerged branches; help run the server locally; write my entries | Files in my Phase 6 entry | Copied the changes into the project, ran `npm run lint` and `npm run build`, and tested *Edit slots* locally as the coordinator (a bigger number is saved and stays after a reload, a number below the current advisees is refused) and the audit line as the admin. | Attach complete, unedited P6-M1 Claude conversation and artifacts |
 ---
+
+### Phase 7 – Final Report and Demo Video
+
+#### Member: Hajar Alboali – 202333510 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models: Claude (claude.ai).**
+
+**Purposes:** For the final report I used Claude to draft my part: the project overview and executive summary, the technologies and tools table, the source code highlights, the open-source licence table (read from package.json and the installed packages), the learnings, limitations and future improvements, the time-sheet table (the hours are left for me to enter) and the AI usage statement. I took the screenshots myself; Claude drew the numbered callouts on them, wrote the annotation lines and placed the images in the Word file. For the demo video I used Claude to write a script and technical talking points for my part (sign up, sign in, administrator, dean and chairperson). I recorded the screen and my own voice myself, edited the video myself, and used only part of that script; I changed the rest in my own words. Claude did not edit, cut or produce the video, and no AI voice, no AI-generated video and no AI subtitles were used. I also used Claude to write a 2-minute script for the project presentation. After deployment I asked Claude to help with two fixes found on the live site (a new favicon and page title, and the coordinator's student list reading the roster from the API), to explain how our system answers the security criterion, and to help me write this declaration, the evidence folder and my AI_USAGE.md entries.
+
+**Parts of the deliverable affected:** The final report (my sections), the script of my part of the demo video (the recording and editing are my own) and the presentation script, public/favicon.svg, index.html, src/pages/coordinator/StudentListPage.jsx, README.md, AI_USAGE.md and this declaration.
+
+**Usage Log IDs (Part C):** P7-H1, P7-H2, P7-H3, P7-H4.
+
+**What I can explain:** how requireAuth, requireRole and blockViewOnlyChanges protect every route and why the dean and chairperson get a 403 on any change, how sign-up checks the approved roster and hashes the password, how recordAudit and notifyAdmins work and why they never throw, how the front end stores the token and signs the user out on a 401, what the MIT, BSD and Apache-2.0 licences of our packages allow, why the demo links are a limitation, and the parts of my video narration that came from Claude's script and the parts I wrote myself.
+
+## 3. Part C — add these rows at the end of the table
+
+| ID | Member | Tool (model) | Date(s) | Purpose | Part of deliverable affected | What you changed and how you verified it | Evidence file |
+|---|---|---|---|---|---|---|---|
+| P7-H1 | Hajar Alboali | Claude | 10 Dec | Draft my part of the final report: project overview and executive summary; technologies and tools; annotate my screenshots and write their captions; source code highlights; open-source licence table; learnings, limitations and future improvements; time-sheet table; AI usage statement | Final report (my sections) | I compared each code snippet with the real files in the repository, took all screenshots myself and checked the annotation numbers against them, checked the package versions and licences in package.json and node_modules, removed claims that were not true for our system, and entered my own hours in the time-sheet. | Attach complete, unedited P7-H1 Claude conversation and artifacts |
+| P7-H2 | Hajar Alboali | Claude | 10 Dec | Write a script and technical talking points for my part of the demo video (I used only part of it and changed the rest myself) and a 2-minute presentation script | Narration script of my part of the demo video and presentation script (the recording and editing are my own work) | I recorded the screen and my own voice on the live site and in IntelliJ and edited the video myself, kept secrets and settings pages off the screen, and checked that my part fits the time. No AI voice, AI editing or AI subtitles. | Attach complete, unedited P7-H2 Claude conversation and artifacts |
+| P7-H3 | Hajar Alboali | Claude | 7–10 Dec | Fixes after deployment: new favicon and page title; coordinator student list reads the roster from the API; explain how our system meets the security criterion | public/favicon.svg, index.html, src/pages/coordinator/StudentListPage.jsx, README.md | I checked the favicon in a private window, checked the student list against the roster (signed up or not) in the coordinator view, ran npm run lint and merged each change through its own pull request. | Attach complete, unedited P7-H3 Claude conversation and artifacts |
+| P7-H4 | Hajar Alboali | Claude | 10 Dec | Write this declaration and the evidence folder; add my Phase 7 entries to AI_USAGE.md | This declaration, the evidence zip, AI_USAGE.md | I read every row and every file list and corrected them. Each teammate completes their own block, rows and signature. | Attach complete, unedited P7-H4 Claude conversation and artifacts |
 
 ## Team Statement
 
