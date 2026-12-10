@@ -252,7 +252,7 @@
 
 **What I can explain:** how submitting a plan saves a frozen version, how saving a draft checks every course against the catalog, how the program rules decide when Submit becomes available, how the plan page calls the API, why the prerequisite and conflict checks are a limitation, and how my time-sheet hours were estimated.
 
-## 3. Part C — add these rows at the end of the table
+#### Phase 7 – AI Usage Log
 
 | ID | Member | Tool (model) | Date(s) | Purpose | Part of deliverable affected | What you changed and how you verified it | Evidence file |
 |---|---|---|---|---|---|---|---|
