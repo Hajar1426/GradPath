@@ -252,6 +252,20 @@
 
 **What I can explain:** how submitting a plan saves a frozen version, how saving a draft checks every course against the catalog, how the program rules decide when Submit becomes available, how the plan page calls the API, why the prerequisite and conflict checks are a limitation, and how my time-sheet hours were estimated.
 
+#### Member: Maha Alsubaie – 202340830 – Team Member
+
+**Option 1 – I used AI tools in this milestone.**
+
+**Tools and models:** Claude (Claude Opus 5.5), claude.ai.
+
+**Purposes:** For the final report I used Claude to read the team's draft and our repository and list what was missing for the coordinator portal. I took the screenshots of the coordinator pages myself; Claude drew the numbered callouts, wrote the captions for Figures 18 to 27 and checked each caption against the code. Claude suggested code snippets from my own files (it checked `git blame` so it only chose code I wrote); I chose four, and it wrote snippets 9 to 12 and their explanations. It also drafted my learnings, limitations and future improvements, estimated my time-sheet hours from my commit times (I set Milestones 1–3 and 7 myself), and drafted my part of the AI Usage Statement and these entries. I did not use AI for the demo video: I wrote my own script and recorded my own voice and screen, with no AI editing, voice or subtitles.
+
+**Parts of the deliverable affected:** The final report (Figures 18 to 27 and their captions, code snippets 9 to 12, three learnings, four limitations, four future improvements, my time-sheet, my part of the AI Usage Statement) and `AI_USAGE.md`.
+
+**Usage Log IDs (Part C):** P7-M1.
+
+**What I can explain:** how availability is worked out from the share of slots used and why an override always wins, why the server checks the number of slots again, how the offerings import uses one catalog query and one `bulkWrite` and why existing offerings keep their status, how the schedule finds time clashes, and how my time-sheet hours were estimated.
+
 #### Phase 7 – AI Usage Log
 
 | ID | Member | Tool (model) | Date(s) | Purpose | Part of deliverable affected | What you changed and how you verified it | Evidence file |
@@ -262,6 +276,7 @@
 | P7-H4 | Hajar Alboali | Claude | 10 Dec | Write this declaration and the evidence folder; add my Phase 7 entries to AI_USAGE.md | This declaration, the evidence zip, AI_USAGE.md | I read every row and every file list and corrected them. Each teammate completes their own block, rows and signature. | Attach complete, unedited P7-H4 Claude conversation and artifacts |
 | P7-Z1 | Zainab Aljarrash | Claude (Claude Opus 5.5) | 11 Dec | Check the report against the repository and correct shared sections; annotate my screenshots; choose and explain my code snippets; draft learnings, limitations and future improvements; estimate my time-sheet from my commits | Final report (corrections, Figures 12–17, snippets 5–8, my reflections, my time-sheet) | I approved or rejected every change one at a time, took the screenshots myself and checked each annotation, compared the snippets with my files in the repository, kept only the reflections I agreed with, and set the time-sheet method and final hours myself. I corrected Claude when it was wrong, for example about how our pull requests were approved. | Attach complete, unedited P7-Z1 Claude conversation and artifacts |
 | P7-Z2 | Zainab Aljarrash | Claude (Claude Opus 5.5) | 11 Dec | Draft my part of the AI Usage Statement and these AI_USAGE.md entries | AI Usage Statement in the report, `AI_USAGE.md` | I read every line and checked it against my earlier declarations. | Same conversation as P7-Z1 (attach once) |
+| P7-M1 | Maha Alsubaie | Claude (Claude Opus 5.5) | 11 Dec | Check the report draft against the repository; annotate my screenshots and write their captions; choose and explain my code snippets; draft my reflections; estimate my time-sheet from my commits; draft my part of the AI Usage Statement and these entries | Final report (Figures 18–27, snippets 9–12, my reflections, my time-sheet, my AI statement), `AI_USAGE.md` | I took the screenshots myself and approved every step one at a time. I chose which snippets to include, and corrected Claude when it treated my design choices (raw program keys, repeated import rows) as bugs. I set the time-sheet hours for Milestones 1–3 and 7 myself. | Attach complete, unedited P7-M1 Claude conversation and artifacts |
 
 ## Team Statement
 
